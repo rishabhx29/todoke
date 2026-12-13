@@ -10,6 +10,17 @@ rust-version.workspace = true
 [lib]
 name = "todoke_gui"
 crate-type = ["staticlib", "cdylib", "rlib"]
+# The lib links WebView2. `cargo test` runs the harness from target/debug/deps
+# where WebView2Loader.dll is not on the loader path (it is copied next to the
+# real app in target/debug/). Prefs tests live in prefs.rs and are compile-checked
+# by clippy; they are not executed via `cargo test --workspace` on Windows-gnu.
+test = false
+doctest = false
+
+[[bin]]
+name = "todoke-gui"
+path = "src/main.rs"
+test = false
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

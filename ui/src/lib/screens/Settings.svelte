@@ -10,6 +10,7 @@
   let saveError = $state<string | null>(null);
   let savedFlash = $state(false);
   let fpCopied = $state(false);
+  let certCopied = $state(false);
   let version = $state<string | null>(null);
   let prefBusy = $state<string | null>(null);
   let prefError = $state<string | null>(null);
@@ -45,6 +46,15 @@
     if (ok) {
       fpCopied = true;
       setTimeout(() => (fpCopied = false), 1600);
+    }
+  }
+
+  async function copyCert() {
+    if (!app.identity?.certB64) return;
+    const ok = await copyText(app.identity.certB64);
+    if (ok) {
+      certCopied = true;
+      setTimeout(() => (certCopied = false), 1600);
     }
   }
 
@@ -109,6 +119,24 @@
       <button type="button" class="btn btn-ghost" onclick={() => void copyFp()}>
         <span class="ico ico-16">{@html icons.copy}</span>
         {fpCopied ? "Copied ✓" : "Copy"}
+      </button>
+    </div>
+  </section>
+</div>
+
+<div class="group">
+  <p class="group-label">Certificate</p>
+  <section class="card">
+    <div class="row">
+      <div class="fp-copy">
+        <code class="fp mono">{app.identity?.certB64 ?? "—"}</code>
+        <p class="row-note fp-note">
+          Paste this with the fingerprint when adding this device by address (campus Wi-Fi, or <code>todoke send --addr</code>).
+        </p>
+      </div>
+      <button type="button" class="btn btn-ghost" onclick={() => void copyCert()} disabled={!app.identity?.certB64}>
+        <span class="ico ico-16">{@html icons.copy}</span>
+        {certCopied ? "Copied ✓" : "Copy"}
       </button>
     </div>
   </section>
@@ -311,6 +339,14 @@
     border-top: none;
     padding: 0;
     min-height: 0;
+  }
+
+  .fp-note code {
+    font-family: var(--mono);
+    font-size: var(--fs-xs);
+    background: var(--inset);
+    border-radius: 6px;
+    padding: 1px 5px;
   }
 
   .btn-ghost {

@@ -10,6 +10,8 @@ export interface Identity {
   dataDir: string;
   stagingDir: string;
   defaultTarget: string;
+  /** Identity TLS certificate (base64 DER) for `todoke send --addr`. */
+  certB64: string;
 }
 
 export interface Device {
@@ -55,6 +57,7 @@ export interface ReceiveStatus {
   on: boolean;
   port: number | null;
   target: string | null;
+  addr: string | null;
 }
 
 export interface PathsStats {

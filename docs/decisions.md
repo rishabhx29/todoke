@@ -51,7 +51,8 @@ Log of decisions made during research and planning (2026-10). Sources and full c
 
 - **New name: Todoke** (届け/届く, "it arrives / deliver!") — chosen by the owner's brief (Japanese, product-resembling, cool-sounding, .tech free). Meaning aligns with the trust story: files that ARRIVE, verified by receipts. Runner-up considered: Shiden (紫電, purple lightning).
 - **Verified free at decision time**: todoke.tech, todoke.web.id (RDAP via radix.host — note rdap.nic.tech serves HTML, calibrate against the IANA bootstrap); GitHub `todokeapp`, npm `todoke-cli`.
-- Renamed: crates (todoke-core/todoke-cli), binary (`todoke`), mDNS service type (`_todoke._udp.local.`), TLS SAN suffix (`todoke.internal`), app-data dir, website copy/domain. Physical worktree paths (C:\Rishabh\dasho-app / dasho-website) and branch names (app/website) are unchanged for tooling stability. Historical docs saying "Dasho" mean Todoke.
+- Renamed: crates (todoke-core/todoke-cli), binary (`todoke`), mDNS service type (`_todoke._udp.local.`), TLS SAN suffix (`todoke.internal`), app-data dir, website copy/domain. Historical docs saying "Dasho" mean Todoke.
+- **Unified tree (2026-12-13):** engine, CLI, desktop GUI, and website now live together in `C:\Rishabh\Todoke`. The old `dasho` / `dasho-app` / `dasho-gui` / `dasho-website` worktrees were parallel checkouts of the same repo.
 
 ## 2026-11-04 — Cross-OS verification via Linux containers
 

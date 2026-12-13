@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const GUI = "C:/Rishabh/dasho-gui/target/debug/todoke-gui.exe";
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const GUI = path.join(ROOT, "target", "debug", "todoke-gui.exe");
 const dataB = path.join(process.env.TEMP ?? "C:/Temp", "todoke-gui-b");
 fs.rmSync(dataB, { recursive: true, force: true });
 fs.mkdirSync(dataB, { recursive: true });
@@ -16,7 +17,7 @@ try { execSync('taskkill /IM todoke-gui.exe /F', { stdio: "ignore", shell: "cmd.
 await wait(700);
 // vite first — the exe loads devUrl localhost:1420
 if (!(await fetch("http://localhost:1420/").then((r) => r.ok).catch(() => false))) {
-  const vite = spawn("npm", ["run", "dev"], { cwd: "C:/Rishabh/dasho-gui/ui", stdio: "ignore", shell: "cmd.exe", detached: true });
+  const vite = spawn("npm", ["run", "dev"], { cwd: path.join(ROOT, "ui"), stdio: "ignore", shell: "cmd.exe", detached: true });
   vite.unref();
   for (let i = 0; i < 25; i++) {
     await wait(500);
@@ -24,10 +25,10 @@ if (!(await fetch("http://localhost:1420/").then((r) => r.ok).catch(() => false)
   }
 }
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9333" };
-const a = spawn(GUI, [], { cwd: "C:/Rishabh/dasho-gui", env, stdio: "ignore", detached: true });
+const a = spawn(GUI, [], { cwd: ROOT, env, stdio: "ignore", detached: true });
 a.unref();
 const b = spawn(GUI, [], {
-  cwd: "C:/Rishabh/dasho-gui",
+  cwd: ROOT,
   env: { ...process.env, TODOKE_DATA_DIR: dataB },
   stdio: "ignore", detached: true,
 });

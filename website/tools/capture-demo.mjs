@@ -13,8 +13,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const CDP_PORT = 9333;
-const GUI_DIR = "C:/Rishabh/dasho-gui";
-const CLI = "C:/Rishabh/dasho-app/target/release/todoke.exe";
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const GUI_DIR = ROOT;
+const CLI = path.join(ROOT, "target", "release", "todoke.exe");
 const OUT = path.join(import.meta.dirname, "..", "img", "demo");
 const PAYLOADS = path.join(process.env.TEMP ?? "C:/Temp", "todoke-demo");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -43,7 +44,7 @@ await wait(600);
 // the debug exe loads devUrl localhost:1420 — vite has to be up first
 const viteUp = await fetch("http://localhost:1420/").then((r) => r.ok).catch(() => false);
 if (!viteUp) {
-  const vite = spawn("npm", ["run", "dev"], { cwd: "C:/Rishabh/dasho-gui/ui", stdio: "ignore", shell: "cmd.exe", detached: true });
+  const vite = spawn("npm", ["run", "dev"], { cwd: path.join(ROOT, "ui"), stdio: "ignore", shell: "cmd.exe", detached: true });
   vite.unref();
   for (let i = 0; i < 25; i++) {
     await wait(500);
@@ -52,7 +53,7 @@ if (!viteUp) {
 }
 console.log("vite:", await fetch("http://localhost:1420/").then((r) => r.ok).catch(() => false));
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${CDP_PORT}` };
-const app = spawn("C:/Rishabh/dasho-gui/target/debug/todoke-gui.exe", [], {
+const app = spawn(path.join(ROOT, "target", "debug", "todoke-gui.exe"), [], {
   cwd: GUI_DIR, env, stdio: "ignore", detached: true,
 });
 app.unref();

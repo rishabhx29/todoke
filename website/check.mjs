@@ -46,8 +46,7 @@ const MIME = {
 /* External URLs allowed to 404 pre-launch (annotated in tickets) */
 const ALLOWED_404 = [
   /^https:\/\/todoke\.tech\/?(#.*)?$/,                // own canonical — DNS not live yet
-  /^https:\/\/github\.com\/todokeapp\/todoke(\/|$)/,   // repo not created yet
-  /^https:\/\/github\.com\/todokeapp\/todoke\/releases/,
+  /^https:\/\/github\.com\/rishabhx29\/todoke\/releases/, // no v1 assets yet
 ];
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input",

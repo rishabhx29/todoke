@@ -47,9 +47,9 @@ The three OS tiles in the download band live in `index.html` (search `dl-grid`).
 They point at the GitHub releases page. The note under them says installers ship with v1.
 
 1. On launch, replace each tile's `href` with the real asset URL
-   (`https://github.com/todokeapp/todoke/releases/latest/download/<file>`).
-2. Delete the v1 sentence in `.send__note`.
-3. Different org/repo? Search `index.html` for `todokeapp` and swap the URLs.
+   (`https://github.com/rishabhx29/todoke/releases/latest/download/<file>`).
+2. Delete the `<span class="dl__note">` lines.
+3. Different org/repo? Search `index.html` for `rishabhx29/todoke` and swap the URLs.
 
 ## Verify before shipping
 

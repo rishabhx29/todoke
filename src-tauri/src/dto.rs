@@ -15,6 +15,9 @@ pub struct IdentityDto {
     pub data_dir: String,
     pub staging_dir: String,
     pub default_target: String,
+    /// Identity TLS certificate (base64 DER) — needed to dial this device
+    /// without mDNS (`todoke send --addr` / Add by address).
+    pub cert_b64: String,
 }
 
 /// A nearby device discovered over mDNS.
@@ -174,6 +177,9 @@ pub struct ReceiveStatusDto {
     pub on: bool,
     pub port: Option<u16>,
     pub target: Option<String>,
+    /// Dialable `host:port` while receive is on (loopback when that is the
+    /// advertised interface; otherwise the best LAN address).
+    pub addr: Option<String>,
 }
 
 /// Size/count summary of send inputs (`stat_paths`).

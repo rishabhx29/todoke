@@ -35,7 +35,7 @@ export const app = $state({
   screen: "devices" as Screen,
   identity: null as Identity | null,
   identityError: null as string | null,
-  receive: { on: false, port: null, target: null } as ReceiveStatus,
+  receive: { on: false, port: null, target: null, addr: null } as ReceiveStatus,
   incoming: [] as IncomingReceipt[],
   /** Destination preselected from the Devices screen. */
   pendingDestination: null as string | null,

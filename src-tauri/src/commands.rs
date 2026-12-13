@@ -36,12 +36,16 @@ const DEFAULT_BROWSE_MS: u64 = 3000;
 const MAX_BROWSE_MS: u64 = 15_000;
 
 fn identity_dto(st: &EngineState, id: &DeviceIdentity) -> IdentityDto {
+    let cert_b64 = transport::server_identity(id)
+        .map(|s| base64::engine::general_purpose::STANDARD.encode(s.cert_der()))
+        .unwrap_or_default();
     IdentityDto {
         name: id.name().to_owned(),
         fingerprint: id.fingerprint(),
         data_dir: st.data_dir.display().to_string(),
         staging_dir: st.staging_dir.display().to_string(),
         default_target: st.target_dir.display().to_string(),
+        cert_b64,
     }
 }
 
@@ -51,13 +55,46 @@ fn receive_status_dto(st: &EngineState) -> ReceiveStatusDto {
             on: true,
             port: Some(h.port),
             target: Some(h.target.display().to_string()),
+            addr: Some(h.addr.clone()),
         },
         None => ReceiveStatusDto {
             on: false,
             port: None,
             target: Some(st.target_dir.display().to_string()),
+            addr: None,
         },
     }
+}
+
+/// `TODOKE_ADVERTISE_IP` matches the CLI flag: `127.0.0.1` for same-machine
+/// tests; default `0.0.0.0` (all interfaces).
+fn advertise_ip() -> String {
+    std::env::var("TODOKE_ADVERTISE_IP").unwrap_or_else(|_| "0.0.0.0".into())
+}
+
+/// Wildcard binds are not dialable. Prefer an explicit advertise IP, else
+/// the UDP-probe LAN address, else loopback.
+async fn dialable_addr(port: u16, advertise_ip: &str) -> String {
+    let explicit: Option<std::net::IpAddr> = if advertise_ip != "0.0.0.0" {
+        advertise_ip.parse().ok()
+    } else {
+        None
+    };
+    let ip = match explicit {
+        Some(ip) => ip,
+        None => {
+            let probe = async {
+                let s = tokio::net::UdpSocket::bind("0.0.0.0:0").await.ok()?;
+                s.connect("8.8.8.8:80").await.ok()?;
+                s.local_addr().ok().map(|a| a.ip())
+            };
+            probe
+                .await
+                .filter(|ip| !ip.is_loopback())
+                .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST))
+        }
+    };
+    format!("{ip}:{port}")
 }
 
 /// Push receive status to the UI and the tray check-item. Safe to call
@@ -136,10 +173,15 @@ pub async fn list_devices(
     let records: Vec<DeviceRecord> = todoke_core::discovery::browse(timeout)
         .await
         .map_err(|e| format!("discovery failed: {e}"))?;
-    Ok(records
-        .iter()
+    let filtered: Vec<DeviceRecord> = records
+        .into_iter()
         // Don't surface this device to itself when receive mode is live.
         .filter(|r| Some(r.fingerprint.as_str()) != own_fp.as_deref())
+        .collect();
+    let mut st = state.lock().await;
+    Ok(st
+        .remember_peers(filtered)
+        .iter()
         .map(DeviceDto::from)
         .collect())
 }
@@ -300,17 +342,27 @@ pub(crate) async fn start_receive(
     let identity = st.identity()?;
     let server_identity: ServerIdentity =
         transport::server_identity(identity).map_err(|e| format!("identity certificate: {e}"))?;
-    let addr: SocketAddr = "0.0.0.0:0".parse().expect("valid wildcard socket");
-    let (endpoint, local) = transport::serve(&server_identity, addr)
+    let bind: SocketAddr = "0.0.0.0:0".parse().expect("valid wildcard socket");
+    let (endpoint, local) = transport::serve(&server_identity, bind)
         .await
         .map_err(|e| format!("cannot bind receive endpoint: {e}"))?;
     let port = local.port();
-    let advertiser = Advertiser::advertise(identity, &server_identity, port).map_err(|e| {
-        // endpoint drops here, unbinding the port
-        format!(
-            "cannot advertise on this network: {e} (on Windows the firewall may block mDNS for unsigned apps)"
-        )
-    })?;
+    let ip = advertise_ip();
+    let advertiser =
+        Advertiser::advertise_on(identity, &server_identity, port, &ip).map_err(|e| {
+            // endpoint drops here, unbinding the port
+            format!(
+                "cannot advertise on this network: {e} (on Windows the firewall may block mDNS for unsigned apps)"
+            )
+        })?;
+    // Unsigned Windows builds cannot multicast on real NICs; loopback still
+    // works, so same-machine CLI discovery keeps working.
+    let loopback = if ip != "127.0.0.1" {
+        Advertiser::advertise_on(identity, &server_identity, port, "127.0.0.1").ok()
+    } else {
+        None
+    };
+    let addr = dialable_addr(port, &ip).await;
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let opts = ReceiveOptions::new(target.clone(), st.staging_dir.clone());
@@ -324,10 +376,12 @@ pub(crate) async fn start_receive(
     st.receive = Some(ReceiveHandle {
         endpoint,
         advertiser,
+        loopback,
         shutdown: shutdown_tx,
         accept_task,
         port,
         target,
+        addr,
     });
     Ok(())
 }
@@ -341,6 +395,9 @@ pub(crate) async fn stop_receive(st: &mut EngineState) {
         handle.endpoint.close(2u32.into(), b"todoke stopping");
         let _ = tokio::time::timeout(Duration::from_secs(2), handle.accept_task).await;
         let _ = handle.advertiser.stop();
+        if let Some(loopback) = handle.loopback {
+            let _ = loopback.stop();
+        }
     }
 }
 
