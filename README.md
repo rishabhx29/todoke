@@ -10,9 +10,9 @@ Todoke (届け, "it arrives") is the rename of the project formerly prototyped a
 |---|---|
 | Transfer engine (`todoke-core`) | ✅ v1 complete — 72 tests green on Windows + Debian/musl Linux, cross-OS container-verified |
 | CLI (`todoke-cli`) | ✅ serve / send / devices / bench |
-| Desktop GUI | ✅ Tauri 2 + Svelte 5, e2e-verified, Apple-theme restyle in flight |
-| Website (`todoke.tech`) | ✅ zen edition live in-repo, Lighthouse 90/100/100/100 |
-| Installers + auto-update | 🔜 CI workflow ready; signing = owner decision |
+| Desktop GUI | ✅ Tauri 2 + Svelte 5, tray + autostart + persisted receive settings |
+| Website (`todoke.tech`) | ✅ landing page in-repo |
+| Installers + auto-update | ✅ CI release workflow (NSIS / dmg / AppImage+deb); signing = owner decision |
 | Cross-network relay (Iroh mesh), web receiver, mobile | 🔜 v1.x roadmap |
 
 Work lands on feature branches (`app`, `gui`, `website` worktrees) and merges
