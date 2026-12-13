@@ -5,7 +5,7 @@
   import Receive from "./lib/screens/Receive.svelte";
   import Settings from "./lib/screens/Settings.svelte";
   import { icons } from "./lib/icons";
-  import { app, go, refreshIdentity, refreshReceive, wireGlobalEvents } from "./lib/state.svelte";
+  import { app, go, refreshIdentity, refreshPrefs, refreshReceive, wireGlobalEvents } from "./lib/state.svelte";
 
   const win = getCurrentWindow();
 
@@ -35,6 +35,7 @@
   $effect(() => {
     void refreshIdentity();
     void refreshReceive();
+    void refreshPrefs();
     return wireGlobalEvents();
   });
 

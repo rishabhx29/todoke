@@ -63,6 +63,15 @@ export interface PathsStats {
   skipped: number;
 }
 
+export interface Prefs {
+  listenOnLaunch: boolean;
+  closeToTray: boolean;
+  notifyOnArrival: boolean;
+  startAtLogin: boolean;
+}
+
+export type PrefsPatch = Partial<Prefs>;
+
 export function getIdentity(): Promise<Identity> {
   return invoke("get_identity");
 }
@@ -123,4 +132,12 @@ export function setReceiveTarget(target: string): Promise<ReceiveStatus> {
 
 export function statPaths(paths: string[]): Promise<PathsStats> {
   return invoke("stat_paths", { paths });
+}
+
+export function getPrefs(): Promise<Prefs> {
+  return invoke("get_prefs");
+}
+
+export function setPrefs(patch: PrefsPatch): Promise<Prefs> {
+  return invoke("set_prefs", { patch });
 }

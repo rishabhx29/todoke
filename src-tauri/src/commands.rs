@@ -28,6 +28,7 @@ use crate::{
     dto::{
         DeviceDto, IdentityDto, IncomingDto, PathsStatsDto, ReceiptDto, ReceiveStatusDto, SendEvent,
     },
+    prefs::{Prefs, PrefsPatch, SharedPrefs},
     state::{EngineMutex, EngineState, ReceiveHandle, SendHandle},
 };
 
@@ -54,9 +55,17 @@ fn receive_status_dto(st: &EngineState) -> ReceiveStatusDto {
         None => ReceiveStatusDto {
             on: false,
             port: None,
-            target: None,
+            target: Some(st.target_dir.display().to_string()),
         },
     }
+}
+
+/// Push receive status to the UI and the tray check-item. Safe to call
+/// whenever the live/off state changes (commands, tray, listen-on-launch).
+pub(crate) fn broadcast_receive_status(app: &AppHandle, st: &EngineState) {
+    let dto = receive_status_dto(st);
+    let _ = app.emit("receive://status", &dto);
+    crate::tray::set_receive_checked(app, dto.on);
 }
 
 // ---------------------------------------------------------------- identity
@@ -275,7 +284,7 @@ pub async fn cancel_transfer(state: State<'_, EngineMutex>, session: u64) -> Res
 // ----------------------------------------------------------------- receive
 
 /// Bind the QUIC endpoint and start advertising this device on the LAN.
-async fn start_receive(
+pub(crate) async fn start_receive(
     st: &mut EngineState,
     app: &AppHandle,
     target: Option<PathBuf>,
@@ -326,7 +335,7 @@ async fn start_receive(
 /// Stop receive mode: end the accept loop, close the endpoint, unregister
 /// the advertisement. In-flight transfers see a peer-visible connection
 /// close; their staging is kept (resumable).
-async fn stop_receive(st: &mut EngineState) {
+pub(crate) async fn stop_receive(st: &mut EngineState) {
     if let Some(handle) = st.receive.take() {
         let _ = handle.shutdown.send(true);
         handle.endpoint.close(2u32.into(), b"todoke stopping");
@@ -354,10 +363,9 @@ async fn receive_loop(
         tauri::async_runtime::spawn(async move {
             let from = conn.remote_address().to_string();
             let result: Result<Receipt, TransferError> = transfer::receive(&conn, &opts).await;
-            let _ = app.emit(
-                "receive://incoming",
-                IncomingDto::from_result(from, &result),
-            );
+            let incoming = IncomingDto::from_result(from, &result);
+            crate::tray::notify_arrival(&app, &incoming);
+            let _ = app.emit("receive://incoming", incoming);
         });
     }
 }
@@ -370,13 +378,18 @@ pub async fn receive_start(
 ) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
     start_receive(&mut st, &app, target.map(PathBuf::from)).await?;
+    broadcast_receive_status(&app, &st);
     Ok(receive_status_dto(&st))
 }
 
 #[tauri::command]
-pub async fn receive_stop(state: State<'_, EngineMutex>) -> Result<ReceiveStatusDto, String> {
+pub async fn receive_stop(
+    state: State<'_, EngineMutex>,
+    app: AppHandle,
+) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
     stop_receive(&mut st).await;
+    broadcast_receive_status(&app, &st);
     Ok(receive_status_dto(&st))
 }
 
@@ -398,6 +411,7 @@ pub async fn get_receive_target(state: State<'_, EngineMutex>) -> Result<String,
 #[tauri::command]
 pub async fn set_receive_target(
     state: State<'_, EngineMutex>,
+    prefs: State<'_, SharedPrefs>,
     target: String,
 ) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
@@ -406,8 +420,39 @@ pub async fn set_receive_target(
     }
     let path = PathBuf::from(&target);
     std::fs::create_dir_all(&path).map_err(|e| format!("target dir {}: {e}", path.display()))?;
+    prefs.set_receive_target(&path)?;
     st.target_dir = path;
     Ok(receive_status_dto(&st))
+}
+
+// ----------------------------------------------------------------- prefs
+
+#[tauri::command]
+pub async fn get_prefs(prefs: State<'_, SharedPrefs>) -> Result<Prefs, String> {
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub async fn set_prefs(
+    app: AppHandle,
+    prefs: State<'_, SharedPrefs>,
+    state: State<'_, EngineMutex>,
+    patch: PrefsPatch,
+) -> Result<Prefs, String> {
+    let start_at_login = patch.start_at_login;
+    let listen_on_launch = patch.listen_on_launch;
+    let next = prefs.apply(patch)?;
+    if let Some(enabled) = start_at_login {
+        crate::sync_autostart(&app, enabled);
+    }
+    if listen_on_launch == Some(true) {
+        let mut st = state.lock().await;
+        if st.receive.is_none() {
+            start_receive(&mut st, &app, None).await?;
+            broadcast_receive_status(&app, &st);
+        }
+    }
+    Ok(next)
 }
 
 /// Recursive size/count summary of send inputs (dirs walked like the

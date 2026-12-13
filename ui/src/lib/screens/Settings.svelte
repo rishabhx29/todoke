@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getVersion } from "@tauri-apps/api/app";
-  import { setDeviceName } from "../api";
+  import { setDeviceName, setPrefs, type PrefsPatch } from "../api";
   import { app } from "../state.svelte";
   import { icons } from "../icons";
   import { copyText } from "../clipboard";
@@ -11,6 +11,8 @@
   let savedFlash = $state(false);
   let fpCopied = $state(false);
   let version = $state<string | null>(null);
+  let prefBusy = $state<string | null>(null);
+  let prefError = $state<string | null>(null);
 
   getVersion()
     .then((v) => (version = v))
@@ -43,6 +45,22 @@
     if (ok) {
       fpCopied = true;
       setTimeout(() => (fpCopied = false), 1600);
+    }
+  }
+
+  async function togglePref<K extends keyof PrefsPatch>(key: K, value: PrefsPatch[K]) {
+    if (prefBusy) return;
+    prefBusy = String(key);
+    prefError = null;
+    const previous = { ...app.prefs };
+    app.prefs = { ...app.prefs, [key]: value };
+    try {
+      app.prefs = await setPrefs({ [key]: value });
+    } catch (e) {
+      app.prefs = previous;
+      prefError = e instanceof Error ? e.message : String(e);
+    } finally {
+      prefBusy = null;
     }
   }
 </script>
@@ -93,6 +111,87 @@
         {fpCopied ? "Copied ✓" : "Copy"}
       </button>
     </div>
+  </section>
+</div>
+
+<div class="group">
+  <p class="group-label">On this computer</p>
+  <section class="card">
+    <div class="row">
+      <div class="switch-copy">
+        <span class="switch-title">Receive when Todoke launches</span>
+        <span class="row-note nested">Appear on the network as soon as the app starts.</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        class:on={app.prefs.listenOnLaunch}
+        role="switch"
+        aria-checked={app.prefs.listenOnLaunch}
+        aria-label="Receive when Todoke launches"
+        disabled={prefBusy !== null}
+        onclick={() => void togglePref("listenOnLaunch", !app.prefs.listenOnLaunch)}
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <div class="row">
+      <div class="switch-copy">
+        <span class="switch-title">Keep running in the tray</span>
+        <span class="row-note nested">Closing the window hides Todoke; Quit from the tray exits.</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        class:on={app.prefs.closeToTray}
+        role="switch"
+        aria-checked={app.prefs.closeToTray}
+        aria-label="Keep running in the tray"
+        disabled={prefBusy !== null}
+        onclick={() => void togglePref("closeToTray", !app.prefs.closeToTray)}
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <div class="row">
+      <div class="switch-copy">
+        <span class="switch-title">Notify when files arrive</span>
+        <span class="row-note nested">A system notification with the count and size.</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        class:on={app.prefs.notifyOnArrival}
+        role="switch"
+        aria-checked={app.prefs.notifyOnArrival}
+        aria-label="Notify when files arrive"
+        disabled={prefBusy !== null}
+        onclick={() => void togglePref("notifyOnArrival", !app.prefs.notifyOnArrival)}
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <div class="row">
+      <div class="switch-copy">
+        <span class="switch-title">Start Todoke when I log in</span>
+        <span class="row-note nested">Opens in the tray. Pair with receive-on-launch if you want files waiting.</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        class:on={app.prefs.startAtLogin}
+        role="switch"
+        aria-checked={app.prefs.startAtLogin}
+        aria-label="Start Todoke when I log in"
+        disabled={prefBusy !== null}
+        onclick={() => void togglePref("startAtLogin", !app.prefs.startAtLogin)}
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    {#if prefError}
+      <p class="row-note error" role="alert">{prefError}</p>
+    {/if}
   </section>
 </div>
 
@@ -252,5 +351,67 @@
     border-top: 1px solid var(--sep);
     padding-top: 16px;
     max-width: 46rem;
+  }
+
+  .switch-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .switch-title {
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .row-note.nested {
+    border-top: none;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .switch {
+    width: 40px;
+    height: 24px;
+    flex: none;
+    border-radius: var(--r-pill);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    position: relative;
+    transition:
+      background var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out),
+      transform var(--dur-1) var(--ease-out);
+  }
+
+  .switch .knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition:
+      transform var(--dur-2) var(--ease-out),
+      background var(--dur-2) var(--ease-out);
+  }
+
+  .switch.on {
+    background: var(--accent);
+    box-shadow: none;
+  }
+
+  .switch.on .knob {
+    transform: translateX(16px);
+    background: var(--on-accent);
+  }
+
+  .switch:disabled {
+    opacity: 0.55;
   }
 </style>

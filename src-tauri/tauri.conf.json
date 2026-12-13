@@ -29,6 +29,14 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "shortDescription": "Send files across your devices. They arrive verified.",
+    "longDescription": "Todoke moves files between your devices on the local network — no cloud, no accounts, no size limits. Every transfer ends with a BLAKE3 receipt.",
+    "category": "Utility",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

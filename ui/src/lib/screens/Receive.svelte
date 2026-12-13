@@ -34,6 +34,7 @@
     error = null;
     try {
       app.receive = await setReceiveTarget(dir);
+      if (app.identity) app.identity.defaultTarget = dir;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {

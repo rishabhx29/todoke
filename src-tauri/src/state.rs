@@ -12,7 +12,7 @@ pub type EngineMutex = tokio::sync::Mutex<EngineState>;
 
 /// Where received files are finalized by default: Documents/Todoke when the
 /// OS exposes it, otherwise <data>/incoming.
-fn default_target(data_dir: &std::path::Path) -> PathBuf {
+pub(crate) fn default_target(data_dir: &std::path::Path) -> PathBuf {
     dirs::document_dir()
         .map(|d| d.join("Todoke"))
         .unwrap_or_else(|| data_dir.join("incoming"))
@@ -59,9 +59,9 @@ impl EngineState {
         identity: Option<DeviceIdentity>,
         identity_error: Option<String>,
         data_dir: PathBuf,
+        target_dir: PathBuf,
     ) -> Self {
         let staging_dir = data_dir.join("staging");
-        let target_dir = default_target(&data_dir);
         Self {
             identity,
             identity_error,
