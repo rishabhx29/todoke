@@ -98,8 +98,8 @@
   <section class="card add-card" aria-label="Add a device by address">
     <p class="add-lede">
       For networks that block discovery (campus and public Wi-Fi often do):
-      run <code>todoke serve --json</code> on the other machine and paste the
-      address, fingerprint and certificate it prints.
+      copy Listen address from Receive plus Fingerprint and Certificate from
+      Settings on the other machine (or <code>todoke serve --json</code>).
     </p>
     <div class="add-grid">
       <label><span>Name</span><input bind:value={form.name} placeholder="studio-laptop (optional)" /></label>

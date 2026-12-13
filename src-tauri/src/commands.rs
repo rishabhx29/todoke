@@ -28,6 +28,7 @@ use crate::{
     dto::{
         DeviceDto, IdentityDto, IncomingDto, PathsStatsDto, ReceiptDto, ReceiveStatusDto, SendEvent,
     },
+    prefs::{Prefs, PrefsPatch, SharedPrefs},
     state::{EngineMutex, EngineState, ReceiveHandle, SendHandle},
 };
 
@@ -35,12 +36,16 @@ const DEFAULT_BROWSE_MS: u64 = 3000;
 const MAX_BROWSE_MS: u64 = 15_000;
 
 fn identity_dto(st: &EngineState, id: &DeviceIdentity) -> IdentityDto {
+    let cert_b64 = transport::server_identity(id)
+        .map(|s| base64::engine::general_purpose::STANDARD.encode(s.cert_der()))
+        .unwrap_or_default();
     IdentityDto {
         name: id.name().to_owned(),
         fingerprint: id.fingerprint(),
         data_dir: st.data_dir.display().to_string(),
         staging_dir: st.staging_dir.display().to_string(),
         default_target: st.target_dir.display().to_string(),
+        cert_b64,
     }
 }
 
@@ -50,13 +55,54 @@ fn receive_status_dto(st: &EngineState) -> ReceiveStatusDto {
             on: true,
             port: Some(h.port),
             target: Some(h.target.display().to_string()),
+            addr: Some(h.addr.clone()),
         },
         None => ReceiveStatusDto {
             on: false,
             port: None,
-            target: None,
+            target: Some(st.target_dir.display().to_string()),
+            addr: None,
         },
     }
+}
+
+/// `TODOKE_ADVERTISE_IP` matches the CLI flag: `127.0.0.1` for same-machine
+/// tests; default `0.0.0.0` (all interfaces).
+fn advertise_ip() -> String {
+    std::env::var("TODOKE_ADVERTISE_IP").unwrap_or_else(|_| "0.0.0.0".into())
+}
+
+/// Wildcard binds are not dialable. Prefer an explicit advertise IP, else
+/// the UDP-probe LAN address, else loopback.
+async fn dialable_addr(port: u16, advertise_ip: &str) -> String {
+    let explicit: Option<std::net::IpAddr> = if advertise_ip != "0.0.0.0" {
+        advertise_ip.parse().ok()
+    } else {
+        None
+    };
+    let ip = match explicit {
+        Some(ip) => ip,
+        None => {
+            let probe = async {
+                let s = tokio::net::UdpSocket::bind("0.0.0.0:0").await.ok()?;
+                s.connect("8.8.8.8:80").await.ok()?;
+                s.local_addr().ok().map(|a| a.ip())
+            };
+            probe
+                .await
+                .filter(|ip| !ip.is_loopback())
+                .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST))
+        }
+    };
+    format!("{ip}:{port}")
+}
+
+/// Push receive status to the UI and the tray check-item. Safe to call
+/// whenever the live/off state changes (commands, tray, listen-on-launch).
+pub(crate) fn broadcast_receive_status(app: &AppHandle, st: &EngineState) {
+    let dto = receive_status_dto(st);
+    let _ = app.emit("receive://status", &dto);
+    crate::tray::set_receive_checked(app, dto.on);
 }
 
 // ---------------------------------------------------------------- identity
@@ -127,10 +173,15 @@ pub async fn list_devices(
     let records: Vec<DeviceRecord> = todoke_core::discovery::browse(timeout)
         .await
         .map_err(|e| format!("discovery failed: {e}"))?;
-    Ok(records
-        .iter()
+    let filtered: Vec<DeviceRecord> = records
+        .into_iter()
         // Don't surface this device to itself when receive mode is live.
         .filter(|r| Some(r.fingerprint.as_str()) != own_fp.as_deref())
+        .collect();
+    let mut st = state.lock().await;
+    Ok(st
+        .remember_peers(filtered)
+        .iter()
         .map(DeviceDto::from)
         .collect())
 }
@@ -275,7 +326,7 @@ pub async fn cancel_transfer(state: State<'_, EngineMutex>, session: u64) -> Res
 // ----------------------------------------------------------------- receive
 
 /// Bind the QUIC endpoint and start advertising this device on the LAN.
-async fn start_receive(
+pub(crate) async fn start_receive(
     st: &mut EngineState,
     app: &AppHandle,
     target: Option<PathBuf>,
@@ -291,17 +342,27 @@ async fn start_receive(
     let identity = st.identity()?;
     let server_identity: ServerIdentity =
         transport::server_identity(identity).map_err(|e| format!("identity certificate: {e}"))?;
-    let addr: SocketAddr = "0.0.0.0:0".parse().expect("valid wildcard socket");
-    let (endpoint, local) = transport::serve(&server_identity, addr)
+    let bind: SocketAddr = "0.0.0.0:0".parse().expect("valid wildcard socket");
+    let (endpoint, local) = transport::serve(&server_identity, bind)
         .await
         .map_err(|e| format!("cannot bind receive endpoint: {e}"))?;
     let port = local.port();
-    let advertiser = Advertiser::advertise(identity, &server_identity, port).map_err(|e| {
-        // endpoint drops here, unbinding the port
-        format!(
-            "cannot advertise on this network: {e} (on Windows the firewall may block mDNS for unsigned apps)"
-        )
-    })?;
+    let ip = advertise_ip();
+    let advertiser =
+        Advertiser::advertise_on(identity, &server_identity, port, &ip).map_err(|e| {
+            // endpoint drops here, unbinding the port
+            format!(
+                "cannot advertise on this network: {e} (on Windows the firewall may block mDNS for unsigned apps)"
+            )
+        })?;
+    // Unsigned Windows builds cannot multicast on real NICs; loopback still
+    // works, so same-machine CLI discovery keeps working.
+    let loopback = if ip != "127.0.0.1" {
+        Advertiser::advertise_on(identity, &server_identity, port, "127.0.0.1").ok()
+    } else {
+        None
+    };
+    let addr = dialable_addr(port, &ip).await;
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let opts = ReceiveOptions::new(target.clone(), st.staging_dir.clone());
@@ -315,10 +376,12 @@ async fn start_receive(
     st.receive = Some(ReceiveHandle {
         endpoint,
         advertiser,
+        loopback,
         shutdown: shutdown_tx,
         accept_task,
         port,
         target,
+        addr,
     });
     Ok(())
 }
@@ -326,12 +389,15 @@ async fn start_receive(
 /// Stop receive mode: end the accept loop, close the endpoint, unregister
 /// the advertisement. In-flight transfers see a peer-visible connection
 /// close; their staging is kept (resumable).
-async fn stop_receive(st: &mut EngineState) {
+pub(crate) async fn stop_receive(st: &mut EngineState) {
     if let Some(handle) = st.receive.take() {
         let _ = handle.shutdown.send(true);
         handle.endpoint.close(2u32.into(), b"todoke stopping");
         let _ = tokio::time::timeout(Duration::from_secs(2), handle.accept_task).await;
         let _ = handle.advertiser.stop();
+        if let Some(loopback) = handle.loopback {
+            let _ = loopback.stop();
+        }
     }
 }
 
@@ -354,10 +420,9 @@ async fn receive_loop(
         tauri::async_runtime::spawn(async move {
             let from = conn.remote_address().to_string();
             let result: Result<Receipt, TransferError> = transfer::receive(&conn, &opts).await;
-            let _ = app.emit(
-                "receive://incoming",
-                IncomingDto::from_result(from, &result),
-            );
+            let incoming = IncomingDto::from_result(from, &result);
+            crate::tray::notify_arrival(&app, &incoming);
+            let _ = app.emit("receive://incoming", incoming);
         });
     }
 }
@@ -370,13 +435,18 @@ pub async fn receive_start(
 ) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
     start_receive(&mut st, &app, target.map(PathBuf::from)).await?;
+    broadcast_receive_status(&app, &st);
     Ok(receive_status_dto(&st))
 }
 
 #[tauri::command]
-pub async fn receive_stop(state: State<'_, EngineMutex>) -> Result<ReceiveStatusDto, String> {
+pub async fn receive_stop(
+    state: State<'_, EngineMutex>,
+    app: AppHandle,
+) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
     stop_receive(&mut st).await;
+    broadcast_receive_status(&app, &st);
     Ok(receive_status_dto(&st))
 }
 
@@ -398,6 +468,7 @@ pub async fn get_receive_target(state: State<'_, EngineMutex>) -> Result<String,
 #[tauri::command]
 pub async fn set_receive_target(
     state: State<'_, EngineMutex>,
+    prefs: State<'_, SharedPrefs>,
     target: String,
 ) -> Result<ReceiveStatusDto, String> {
     let mut st = state.lock().await;
@@ -406,8 +477,39 @@ pub async fn set_receive_target(
     }
     let path = PathBuf::from(&target);
     std::fs::create_dir_all(&path).map_err(|e| format!("target dir {}: {e}", path.display()))?;
+    prefs.set_receive_target(&path)?;
     st.target_dir = path;
     Ok(receive_status_dto(&st))
+}
+
+// ----------------------------------------------------------------- prefs
+
+#[tauri::command]
+pub async fn get_prefs(prefs: State<'_, SharedPrefs>) -> Result<Prefs, String> {
+    Ok(prefs.snapshot())
+}
+
+#[tauri::command]
+pub async fn set_prefs(
+    app: AppHandle,
+    prefs: State<'_, SharedPrefs>,
+    state: State<'_, EngineMutex>,
+    patch: PrefsPatch,
+) -> Result<Prefs, String> {
+    let start_at_login = patch.start_at_login;
+    let listen_on_launch = patch.listen_on_launch;
+    let next = prefs.apply(patch)?;
+    if let Some(enabled) = start_at_login {
+        crate::sync_autostart(&app, enabled);
+    }
+    if listen_on_launch == Some(true) {
+        let mut st = state.lock().await;
+        if st.receive.is_none() {
+            start_receive(&mut st, &app, None).await?;
+            broadcast_receive_status(&app, &st);
+        }
+    }
+    Ok(next)
 }
 
 /// Recursive size/count summary of send inputs (dirs walked like the

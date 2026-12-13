@@ -3,11 +3,13 @@
   import { receiveStart, receiveStop, setReceiveTarget } from "../api";
   import { app } from "../state.svelte";
   import { icons } from "../icons";
+  import { copyText } from "../clipboard";
   import { formatBytes, timeAgo } from "../format";
 
   let busy = $state(false);
   let error = $state<string | null>(null);
   let expanded = $state<string | null>(null);
+  let addrCopied = $state(false);
 
   async function toggle() {
     if (busy) return;
@@ -34,6 +36,7 @@
     error = null;
     try {
       app.receive = await setReceiveTarget(dir);
+      if (app.identity) app.identity.defaultTarget = dir;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -43,6 +46,15 @@
 
   function toggleExpand(hash: string) {
     expanded = expanded === hash ? null : hash;
+  }
+
+  async function copyAddr() {
+    if (!app.receive.addr) return;
+    const ok = await copyText(app.receive.addr);
+    if (ok) {
+      addrCopied = true;
+      setTimeout(() => (addrCopied = false), 1600);
+    }
   }
 </script>
 
@@ -86,6 +98,16 @@
       <span class="knob"></span>
     </button>
   </div>
+
+  {#if app.receive.on && app.receive.addr}
+    <div class="row target-row">
+      <span class="target-label">Listen address</span>
+      <span class="target-path mono" title={app.receive.addr}>{app.receive.addr}</span>
+      <button type="button" class="btn btn-ghost" onclick={() => void copyAddr()}>
+        {addrCopied ? "Copied ✓" : "Copy"}
+      </button>
+    </div>
+  {/if}
 
   <div class="row target-row">
     <span class="target-label">

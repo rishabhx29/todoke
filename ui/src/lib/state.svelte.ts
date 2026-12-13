@@ -4,10 +4,12 @@
 import { listen } from "@tauri-apps/api/event";
 import {
   getIdentity,
+  getPrefs,
   receiveStatus,
   type Device,
   type Identity,
   type IncomingReceipt,
+  type Prefs,
   type ReceiveStatus,
 } from "./api";
 
@@ -22,15 +24,23 @@ function loadManualPeers(): ManualPeer[] {
   catch { return []; }
 }
 
+const defaultPrefs: Prefs = {
+  listenOnLaunch: false,
+  closeToTray: true,
+  notifyOnArrival: true,
+  startAtLogin: false,
+};
+
 export const app = $state({
   screen: "devices" as Screen,
   identity: null as Identity | null,
   identityError: null as string | null,
-  receive: { on: false, port: null, target: null } as ReceiveStatus,
+  receive: { on: false, port: null, target: null, addr: null } as ReceiveStatus,
   incoming: [] as IncomingReceipt[],
   /** Destination preselected from the Devices screen. */
   pendingDestination: null as string | null,
   manualPeers: loadManualPeers() as ManualPeer[],
+  prefs: { ...defaultPrefs } as Prefs,
 });
 
 export function addManualPeer(p: ManualPeer) {
@@ -85,12 +95,24 @@ export async function refreshReceive(): Promise<void> {
   }
 }
 
+export async function refreshPrefs(): Promise<void> {
+  try {
+    app.prefs = await getPrefs();
+  } catch {
+    /* prefs are best-effort; defaults already applied */
+  }
+}
+
 /** Global event wiring — call once from App.svelte's $effect. */
 export function wireGlobalEvents(): () => void {
-  const unlisten = listen<IncomingReceipt>("receive://incoming", (e) => {
+  const incoming = listen<IncomingReceipt>("receive://incoming", (e) => {
     app.incoming = [e.payload, ...app.incoming].slice(0, 200);
   });
+  const status = listen<ReceiveStatus>("receive://status", (e) => {
+    app.receive = e.payload;
+  });
   return () => {
-    unlisten.then((fn) => fn());
+    incoming.then((fn) => fn());
+    status.then((fn) => fn());
   };
 }

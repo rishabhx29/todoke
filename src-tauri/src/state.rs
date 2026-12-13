@@ -4,15 +4,22 @@
 //! mutable (rename) and shared with the receive loop's spawned tasks, so the
 //! lock guards all of it.
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
-use todoke_core::{discovery::Advertiser, identity::DeviceIdentity};
+use todoke_core::{
+    discovery::{Advertiser, DeviceRecord},
+    identity::DeviceIdentity,
+};
 
 pub type EngineMutex = tokio::sync::Mutex<EngineState>;
 
 /// Where received files are finalized by default: Documents/Todoke when the
 /// OS exposes it, otherwise <data>/incoming.
-fn default_target(data_dir: &std::path::Path) -> PathBuf {
+pub(crate) fn default_target(data_dir: &std::path::Path) -> PathBuf {
     dirs::document_dir()
         .map(|d| d.join("Todoke"))
         .unwrap_or_else(|| data_dir.join("incoming"))
@@ -37,10 +44,15 @@ pub struct SendHandle {
 pub struct ReceiveHandle {
     pub endpoint: quinn::Endpoint,
     pub advertiser: Advertiser,
+    /// Extra loopback advertisement so unsigned Windows builds are still
+    /// discoverable on the same machine (firewall drops LAN mDNS).
+    pub loopback: Option<Advertiser>,
     pub shutdown: tokio::sync::watch::Sender<bool>,
     pub accept_task: tauri::async_runtime::JoinHandle<()>,
     pub port: u16,
     pub target: PathBuf,
+    /// Address a peer should dial (`ip:port`).
+    pub addr: String,
 }
 
 pub struct EngineState {
@@ -51,6 +63,11 @@ pub struct EngineState {
     pub target_dir: PathBuf,
     pub receive: Option<ReceiveHandle>,
     pub sends: HashMap<u64, SendHandle>,
+    /// Last non-empty discovery result. Consecutive mDNS browses can miss a
+    /// still-live peer (browse-in-rounds); keep it briefly so the UI does not
+    /// flash empty.
+    pub last_peers: Vec<DeviceRecord>,
+    pub last_peers_at: Option<Instant>,
     next_session: u64,
 }
 
@@ -59,9 +76,9 @@ impl EngineState {
         identity: Option<DeviceIdentity>,
         identity_error: Option<String>,
         data_dir: PathBuf,
+        target_dir: PathBuf,
     ) -> Self {
         let staging_dir = data_dir.join("staging");
-        let target_dir = default_target(&data_dir);
         Self {
             identity,
             identity_error,
@@ -70,8 +87,27 @@ impl EngineState {
             target_dir,
             receive: None,
             sends: HashMap::new(),
+            last_peers: Vec::new(),
+            last_peers_at: None,
             next_session: 1,
         }
+    }
+
+    /// Prefer a fresh browse; if it came back empty, reuse peers seen in the
+    /// last 8 seconds so a missed round does not blank the Devices list.
+    pub fn remember_peers(&mut self, records: Vec<DeviceRecord>) -> Vec<DeviceRecord> {
+        const HOLD: Duration = Duration::from_secs(8);
+        if records.is_empty() {
+            if let Some(at) = self.last_peers_at {
+                if at.elapsed() < HOLD && !self.last_peers.is_empty() {
+                    return self.last_peers.clone();
+                }
+            }
+            return records;
+        }
+        self.last_peers = records.clone();
+        self.last_peers_at = Some(Instant::now());
+        records
     }
 
     /// Allocate the next send-session id.
