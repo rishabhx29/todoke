@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* gen-icons.mjs — regenerate the PNG icons (favicon-32, apple-touch-icon)
  * from the Todoke mark: ink tile, cream receipt with a torn zigzag bottom
- * edge, coral check (see dasho-gui/tools/gen-logo.mjs for the master).
+ * edge, coral check (see tools/gen-logo.mjs for the master).
  * Pure Node: SDF shapes → raw RGBA → PNG (zlib + CRC). No deps. */
 import fs from "node:fs";
 import zlib from "node:zlib";
