@@ -10,13 +10,12 @@ The todoke.tech landing site. Zero-build static: semantic HTML, vanilla CSS, a l
 website/
   index.html        the landing page (single page; sections are anchors)
   css/style.css     design system + all styles (tokens at the top)
-  js/main.js        choreography: Lenis + GSAP scrubs + anime.js counters (page works without it)
-  js/hero3d.js      Three.js packet-stream hero (lazy: loads only when visible + motion OK)
-  fonts/            self-hosted woff2: Bricolage Grotesque (text), Instrument Serif
-                    + italic (display), JetBrains Mono (labels) — latin subsets
+  js/main.js        Lenis scroll, GSAP intro and rises, steps, copy (page works without it)
+  js/field.js       Three.js packet field behind the hero (lazy, motion only)
+  js/hero3d.js      unused by the current page (earlier Three.js hero)
+  fonts/            self-hosted woff2: Bricolage Grotesque, JetBrains Mono — latin subsets
   img/              favicons + og.png social card (regen PNGs: node tools/gen-icons.mjs)
-  vendor/           gsap 3.12 (+ ScrollTrigger, CustomEase), lenis 1.1 (ESM),
-                    anime.js 3.2, three 0.170 (lazy) — all local, no CDN
+  vendor/           earlier GSAP, Lenis, anime.js, Three.js — not loaded by the page
   robots.txt        allow all + sitemap pointer
   sitemap.xml       single-page sitemap
   check.mjs         zero-dependency checker (see below)
@@ -39,17 +38,17 @@ The checker exits non-zero on errors, so it can gate commits or CI later.
 ## Edit content
 
 - **Copy** — all text lives in `index.html` as plain semantic HTML. No template, no build: edit, save, deploy.
-- **Colors, type, spacing, motion** — design tokens at the top of `css/style.css` (`:root`): cream paper `--paper`, ink `--ink`, one coral accent family (`--coral` fills / `--coral-text` small text / `--coral-big` large serif), night band tokens for the download + footer. Display type is Instrument Serif (italic = the accent voice); text is Bricolage Grotesque; labels/terminal are JetBrains Mono. One easing language (`--ease`); new motion should read from those tokens and must respect `prefers-reduced-motion` (the global reduce rule collapses transitions/animations automatically).
+- **Colors, type, spacing, motion** — design tokens at the top of `css/style.css` (`:root`): cool paper `--page`, ink `--ink`, one send-color field `--send` (the close band only), night footer `--night`. Display and text are Bricolage Grotesque; JetBrains Mono is only the install command and the receipt. Easing is `--out` (entrances and presses) and `--swap` (the 600ms step crossfade). New motion should read from those tokens and must respect `prefers-reduced-motion`.
 - **Meta/social** — `<head>` of `index.html` (title, description, OpenGraph/Twitter, canonical, JSON-LD). The social card image is `img/og.png` (1200x630; regenerate with `node tools/snap.mjs 1200,630 img/og.png --dsf 1`).
 
 ### Launch day: download links
 
 The three OS tiles in the download band live in `index.html` (search `dl-grid`).
-They all point at the GitHub releases page and carry a "coming with v1" tag:
+They point at the GitHub releases page. The note under them says installers ship with v1.
 
 1. On launch, replace each tile's `href` with the real asset URL
    (`https://github.com/todokeapp/todoke/releases/latest/download/<file>`).
-2. Delete the `<span class="dl__note">` lines.
+2. Delete the v1 sentence in `.send__note`.
 3. Different org/repo? Search `index.html` for `todokeapp` and swap the URLs.
 
 ## Verify before shipping
@@ -92,8 +91,6 @@ Any other static server (nginx, `python -m http.server`, Netlify drop) works the
 
 ## Page-weight budget
 
-First load is ~200 KB over the wire (fonts are 151 KB of it; HTML/CSS/JS gzip
-down hard; three.js ~690 KB is lazy and only downloads when the hero is on
-screen, WebGL exists, and motion is allowed). When adding anything heavy,
-lazy-load it and re-run `node check.mjs` plus a Lighthouse mobile pass before
-shipping.
+First load is the HTML, CSS, two woff2 files, and the hero screenshot. Nothing
+else is fetched. When adding anything heavy, lazy-load it and re-run
+`node check.mjs` plus a Lighthouse mobile pass before shipping.

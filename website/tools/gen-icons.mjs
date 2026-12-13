@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /* gen-icons.mjs — regenerate the PNG icons (favicon-32, apple-touch-icon)
- * from the Todoke mark: ink tile, cream receipt with a torn zigzag bottom
- * edge, coral check (see dasho-gui/tools/gen-logo.mjs for the master).
+ * from the Todoke mark: ink tile, paper receipt with a torn zigzag bottom
+ * edge, send-color check.
  * Pure Node: SDF shapes → raw RGBA → PNG (zlib + CRC). No deps. */
 import fs from "node:fs";
 import zlib from "node:zlib";
 
-const INK = [0x2b, 0x2b, 0x28];
-const CREAM = [0xf2, 0xf0, 0xe3];
-const CORAL = [0xf7, 0x6f, 0x53];
+const INK = [0x14, 0x14, 0x14];
+const CREAM = [0xf3, 0xf3, 0xf1];
+const CORAL = [0xf2, 0x6b, 0x4a];
 
 /* ---- SDF helpers (design grid: 64) ---- */
 const sdRoundRect = (px, py, cx, cy, hw, hh, r) => {
