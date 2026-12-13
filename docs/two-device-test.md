@@ -7,7 +7,7 @@ network.
 
 ## What you need
 
-- Device A: this Windows machine (built binaries in `dasho-app/target/release/` or `target/debug/` — build with `cargo build --release -p todoke-cli`)
+- Device A: this Windows machine (built binaries in `target/release/` or `target/debug/` — build with `cargo build --release -p todoke-cli`)
 - Device B: any laptop (Windows/macOS/Linux) or the same machine's second network identity won't do — it must be a second device
 - Both on the same Wi-Fi (or B via phone hotspot with A also on it — mDNS needs the same L2 segment; guest networks often block multicast, prefer a private SSID)
 

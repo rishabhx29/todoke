@@ -6,7 +6,7 @@ members = ["todoke-core", "todoke-cli", "src-tauri"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/todokeapp/todoke"
+repository = "https://github.com/rishabhx29/todoke"
 rust-version = "1.85"
 
 [workspace.dependencies]
@@ -26,3 +26,9 @@ base64 = "0.22"
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# This workspace's debug build accumulates a large incremental-compile cache
+# in target/debug/incremental. Disable it so debug builds stay bounded on disk;
+# dependencies are still reused from target/debug/deps.
+[profile.dev]
+incremental = false

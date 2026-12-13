@@ -1,6 +1,6 @@
 # Rust
 # Note: Cargo.lock IS committed on purpose — this workspace ships binaries
-# (dasho-cli), so reproducible builds win over crate-level politeness.
+# (todoke-cli), so reproducible builds win over crate-level politeness.
 target/
 *.rs.bk
 
