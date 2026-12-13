@@ -1,285 +1,301 @@
-/* Todoke — zen edition choreography.
-   Stack: Lenis (smooth scroll), GSAP/ScrollTrigger (scrubs), anime.js
-   (counters), Three.js hero (lazy, via hero3d.js). Everything degrades:
-   missing lib → feature silently skipped; reduced motion / automation →
-   no smooth scroll, no hero, everything already visible. */
+/* Todoke landing motion.
+   Timings are the ones measured on the reference:
+   power3.out 0.8s, stagger 0.06, letters from y -16,
+   sections rise 28px, swaps are 0.6s power3.inOut,
+   the step panel uses back.out(1.8) / 0.5s in and 0.3s out,
+   cards take a turn every 2.6s, the product floats on sine.inOut over 8s.
+   Lenis eases the wheel. Three.js draws the packet field. */
+
+import Lenis from "../vendor/lenis/lenis.mjs";
 
 document.documentElement.classList.add("js");
 
-const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FINE = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-/* Screenshot/test harnesses run under automation; ?motion=1 opts back in so
-   the real choreography stays probe-able. Everyone else gets the full ride. */
-const AUTOMATED = (navigator.webdriver || /HeadlessChrome/i.test(navigator.userAgent))
-  && !new URLSearchParams(location.search).has("motion");
-const pad2 = (n) => String(n).padStart(2, "0");
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const forced = new URLSearchParams(location.search).has("motion");
+const automated = (navigator.webdriver || /HeadlessChrome/i.test(navigator.userAgent)) && !forced;
+const motion = !reduced && !automated && window.gsap;
+const gsap = window.gsap;
 
-/* ---------------------------------------------------------------- nav */
-const head = document.querySelector(".site-head");
-const onScroll = () => head?.classList.toggle("is-scrolled", window.scrollY > 8);
-onScroll();
-window.addEventListener("scroll", onScroll, { passive: true });
+const year = document.getElementById("year");
+if (year) year.textContent = String(new Date().getFullYear());
 
-document.getElementById("year")?.replaceChildren(document.createTextNode(String(new Date().getFullYear())));
+const IN = { duration: 0.8, ease: "power3.out" };
+const SWAP = { duration: 0.6, ease: "power3.inOut" };
 
-/* ---------------------------------------------------------------- reveals */
-const revealEls = [...document.querySelectorAll("[data-reveal]")];
-if ("IntersectionObserver" in window && revealEls.length) {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) {
-        e.target.classList.add("is-in");
-        io.unobserve(e.target);
-      }
-    }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
-  revealEls.forEach((el) => io.observe(el));
-} else {
-  revealEls.forEach((el) => el.classList.add("is-in"));
-}
+/* ---------------------------------------------------------------- smooth scroll */
+let lenis = null;
+if (motion) {
+  lenis = new Lenis({
+    duration: 1.05,
+    easing: (t) => 1 - Math.pow(1 - t, 3),
+    smoothWheel: true,
+    smoothTouch: false,
+  });
+  lenis.on("scroll", ({ scroll }) => {
+    document.documentElement.classList.toggle("is-scrolled", scroll > 60);
+  });
+  gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+  gsap.ticker.lagSmoothing(0);
 
-/* ---------------------------------------------------- hero demo player */
-const demoFrames = [...document.querySelectorAll("#demo-frame img")];
-const demoCaption = document.getElementById("demo-caption");
-const demoRail = document.getElementById("demo-rail");
-const DEMO_CAPTIONS = [
-  "Todoke is listening — no accounts, no pairing ceremony.",
-  "Devices on the same network simply appear — or get saved by address.",
-  "Drop a 330 MiB render and two photos onto the lane.",
-  "Four parallel streams at wire speed — per-file bars, live ETA.",
-  "Two files already finalized and verifying as they land.",
-  "Arrived ✓ — every byte verified, receipt with BLAKE3 hashes.",
-  "Receive runs quietly: the arrival is logged, just now.",
-];
-let demoIdx = Math.max(0, demoFrames.findIndex((f) => f.classList.contains("on")));
-function showScene(i) {
-  if (!demoFrames.length) return;
-  demoIdx = (i + demoFrames.length) % demoFrames.length;
-  const next = demoFrames[demoIdx];
-  if (next.dataset.src && !next.src) next.src = next.dataset.src; // load just-in-time
-  const upcoming = demoFrames[(demoIdx + 1) % demoFrames.length];
-  if (upcoming.dataset.src && !upcoming.src) upcoming.src = upcoming.dataset.src; // pre-warm
-  demoFrames.forEach((f, j) => f.classList.toggle("on", j === demoIdx));
-  if (demoCaption) demoCaption.textContent = DEMO_CAPTIONS[demoIdx] ?? "";
-  if (demoRail) demoRail.style.transform = `scaleX(${((demoIdx + 1) / demoFrames.length).toFixed(3)})`;
-}
-if (demoFrames.length) {
-  showScene(demoIdx);
-  if (!REDUCED && !AUTOMATED) {
-    let demoTimer = null;
-    const play = () => {
-      clearInterval(demoTimer);
-      demoTimer = setInterval(() => showScene(demoIdx + 1), 3400);
-    };
-    const stop = () => clearInterval(demoTimer);
-    play();
-    // advance on click; pause while offscreen or hidden
-    document.getElementById("demo-frame")?.addEventListener("click", () => {
-      showScene(demoIdx + 1);
-      play();
-    });
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver((entries) => {
-        entries[0].isIntersecting ? play() : stop();
-      }, { threshold: 0.2 }).observe(document.getElementById("demo-frame"));
-    }
-    document.addEventListener("visibilitychange", () => {
-      document.hidden ? stop() : play();
-    });
-  }
-}
-
-/* --------------------------------------------------- how step ⇄ number */
-const howSteps = [...document.querySelectorAll(".howstep")];
-const howNum = document.querySelector(".howview__num");
-function setStep(i) {
-  if (!howNum) return;
-  howNum.style.setProperty("--how-i", String(i));
-  howNum.querySelectorAll(".howview__fig").forEach((el, j) => el.classList.toggle("is-active", i === j));
-}
-if (howSteps.length && howNum && "IntersectionObserver" in window) {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) setStep(Number(e.target.dataset.step));
-    }
-  }, { rootMargin: "-42% 0px -42% 0px" });
-  howSteps.forEach((el) => io.observe(el));
-}
-
-/* ---------------------------------------------------------- counters */
-const counters = [...document.querySelectorAll(".stat__num")];
-function runCounter(el) {
-  const finish = () => {
-    el.textContent = Number(el.dataset.count).toLocaleString("en-US") + (el.dataset.suffix || "");
-  };
-  if (!window.anime || REDUCED) { finish(); return; } // no engine / no motion: land on the number
-  const target = Number(el.dataset.count) || 0;
-  const suffix = el.dataset.suffix || "";
-  const state = { v: 0 };
-  window.anime({
-    targets: state,
-    v: target,
-    round: 1,
-    duration: 1500,
-    easing: "easeOutExpo",
-    update: () => { el.textContent = state.v.toLocaleString("en-US") + suffix; },
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = link.getAttribute("href");
+    if (!id || id.length < 2) return;
+    const el = document.querySelector(id);
+    if (!el) return;
+    event.preventDefault();
+    const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scroll-pad")) || 88;
+    lenis.scrollTo(el, { offset: -pad });
   });
 }
-const libsReady = initLibs(); // resolves once gsap/anime are in (or have failed)
-if (counters.length && "IntersectionObserver" in window) {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) {
-        libsReady.then(() => runCounter(e.target));
-        io.unobserve(e.target);
-      }
-    }
-  }, { threshold: 0.5 });
-  counters.forEach((el) => io.observe(el));
-}
 
-/* UMD vendor files run (and set their globals) when dynamically imported;
-   loading them here keeps 130 KB of animation libs off the critical path. */
-async function initLibs() {
-  if (REDUCED || AUTOMATED) return;
+/* ---------------------------------------------------------------- packet field */
+const dots = document.getElementById("dots");
+function webglOK() {
   try {
-    await Promise.all([
-      import("../vendor/gsap/gsap.min.js"),
-      import("../vendor/gsap/ScrollTrigger.min.js"),
-      import("../vendor/gsap/CustomEase.min.js"),
-      import("../vendor/anime/anime.min.js"),
-    ]);
-  } catch (e) {
-    console.warn("animation libs unavailable, static fallbacks stay", e);
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+    if (!gl) return false;
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
+    return true;
+  } catch {
+    return false;
   }
 }
-
-/* -------------------------------------------------- GSAP scrubs + lenis */
-async function initMotion() {
-  await libsReady; // gsap/anime are in (or failed) — branches below are final
-  if (!REDUCED && !AUTOMATED) {
-    try {
-      const { default: Lenis } = await import("../vendor/lenis/lenis.mjs");
-      const lenis = new Lenis({ lerp: 0.1 });
-      let rafRunning = true;
-      const raf = (t) => {
-        if (!rafRunning || !lenis) return;
-        lenis.raf(t);
-        requestAnimationFrame(raf);
-      };
-      requestAnimationFrame(raf);
-      // snap tool / test harness contract: stop the raf loop so scrollY stays put
-      window.__todokeLenisDestroy = () => { rafRunning = false; try { lenis.destroy(); } catch { /* already gone */ } };
-      if (window.gsap && window.ScrollTrigger) {
-        lenis.on("scroll", window.ScrollTrigger.update);
+function drawStatic(canvas) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const hash = (c, r) => {
+    let n = Math.imul(c, 374761393) + Math.imul(r, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  };
+  const draw = () => {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (w < 2 || h < 2) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const gap = w < 700 ? 16 : 13;
+    const cols = Math.ceil(w / gap);
+    const rows = Math.ceil(h / gap);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * gap + gap * 0.5;
+        const y = r * gap + gap * 0.5;
+        const nx = x / w;
+        const ny = y / h;
+        const left = Math.exp(-((nx - 0.04) ** 2) / 0.012 - ((ny - 0.4) ** 2) / 0.09);
+        const right = Math.exp(-((nx - 0.96) ** 2) / 0.012 - ((ny - 0.62) ** 2) / 0.09);
+        const bridge = Math.exp(-((ny - 0.5) ** 2) / 0.0032) * Math.exp(-((nx - 0.5) ** 2) / 0.055);
+        const clear = Math.exp(-((nx - 0.5) ** 2) / 0.09) * Math.exp(-((ny - 0.4) ** 2) / 0.055);
+        const density = Math.max(0, left * 0.92 + right * 0.92 + bridge * 0.55 - clear * 1.35);
+        if (hash(c, r) > density) continue;
+        const onBridge = bridge > left && bridge > right;
+        ctx.fillStyle = onBridge ? "rgba(242,107,74,0.9)" : "rgba(20,20,20,0.45)";
+        ctx.beginPath();
+        ctx.arc(x, y, onBridge ? 1.7 : 1.35, 0, Math.PI * 2);
+        ctx.fill();
       }
-      window.__todokeLenis = lenis;
-    } catch (e) {
-      console.warn("lenis unavailable, native scroll stays", e);
     }
-  }
-
-  if (window.gsap && window.ScrollTrigger && !REDUCED && !AUTOMATED) {
-    try {
-      window.gsap.registerPlugin(window.ScrollTrigger, window.CustomEase);
-
-      /* wire-speed bar fills as it scrolls into view */
-      const wireFill = document.getElementById("wire-fill");
-      const wireMbps = document.getElementById("wire-mbps");
-      if (wireFill) {
-        const readout = { v: 0 };
-        window.gsap.to(readout, {
-          v: 108, ease: "none",
-          onUpdate: () => { if (wireMbps) wireMbps.textContent = String(Math.round(readout.v)); },
-          scrollTrigger: { trigger: ".wire", start: "top 85%", end: "top 35%", scrub: 0.5 },
-        });
-        window.gsap.fromTo(wireFill, { width: "0%" }, {
-          width: "96.4%", ease: "none",
-          scrollTrigger: { trigger: ".wire", start: "top 85%", end: "top 35%", scrub: 0.5 },
-        });
-      }
-
-      /* footer rings drift as the page settles into them */
-      const rings = document.getElementById("foot-rings");
-      if (rings) {
-        window.gsap.to(rings, {
-          rotate: 34, ease: "none", transformOrigin: "100% 100%",
-          scrollTrigger: { trigger: ".site-foot", start: "top bottom", end: "bottom bottom", scrub: 0.8 },
-        });
-      }
-    } catch (e) {
-      console.warn("scrolltrigger scrubs unavailable", e);
-    }
+  };
+  draw();
+  if ("ResizeObserver" in window) new ResizeObserver(draw).observe(canvas.parentElement || canvas);
+  else window.addEventListener("resize", draw, { passive: true });
+}
+if (dots) {
+  if (motion && webglOK()) {
+    import("./field.js").then((mod) => mod.start(dots)).catch(() => drawStatic(dots));
   } else {
-    // no scrub engine: settle the wire readout so the section isn't blank
-    const wireMbps = document.getElementById("wire-mbps");
-    const wireFill = document.getElementById("wire-fill");
-    if (wireMbps) wireMbps.textContent = "108";
-    if (wireFill) wireFill.style.width = "96.4%";
-  }
-
-  /* hero: lazy three.js — never under reduced motion or automation */
-  if (!REDUCED && !AUTOMATED) {
-    import("./hero3d.js").catch(() => { /* CSS fallback remains */ });
+    drawStatic(dots);
   }
 }
-initMotion();
 
-/* ------------------------------------------------------- smooth anchors */
-document.querySelectorAll('a[href^="#"]').forEach((a) => {
-  a.addEventListener("click", (e) => {
-    const id = a.getAttribute("href").slice(1);
-    if (!id) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    e.preventDefault();
-    const lenis = window.__todokeLenis;
-    if (lenis) lenis.scrollTo(target, { offset: -76 });
-    else target.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
-    history.pushState(null, "", "#" + id);
+/* ---------------------------------------------------------------- hero intro */
+const h1 = document.getElementById("hero-h");
+const shotImg = document.querySelector(".shot img");
+if (motion && h1) {
+  const text = h1.textContent.trim();
+  h1.setAttribute("aria-label", text);
+  h1.replaceChildren();
+  const chars = [...text].map((ch) => {
+    const span = document.createElement("span");
+    span.className = "ch";
+    span.setAttribute("aria-hidden", "true");
+    span.textContent = ch;
+    h1.append(span);
+    return span;
   });
-});
+  const lede = document.querySelector(".hero__lede");
+  const quiet = document.querySelector(".hero__quiet");
+  const cta = document.querySelector(".hero__cta");
+  gsap.set(chars, { opacity: 0, y: -16 });
+  gsap.set([lede, quiet, cta], { opacity: 0, y: 28 });
+  if (shotImg) gsap.set(shotImg, { opacity: 0, y: 28 });
+  const tl = gsap.timeline();
+  tl.to(chars, { opacity: 1, y: 0, ...IN, stagger: { each: 0.06, from: "end" } }, 0.3);
+  tl.to(lede, { opacity: 1, y: 0, ...IN }, 0.55);
+  tl.to([quiet, cta], { opacity: 1, y: 0, ...IN, stagger: 0.06 }, 0.7);
+  if (shotImg) {
+    tl.to(shotImg, { opacity: 1, y: 0, ...IN }, 0.9);
+    tl.to(shotImg, { y: -12, duration: 8, ease: "sine.inOut", yoyo: true, repeat: -1 }, 1.8);
+  }
+}
 
-/* ------------------------------------------------------- scrollspy nav */
-const spySections = ["demo", "features", "measured", "questions"]
-  .map((id) => ({ id, el: document.getElementById(id) }))
-  .filter((s) => s.el);
-const spyLinks = new Map(
-  spySections.map((s) => {
-    const link = document.querySelector(`.site-nav__link[href="#${s.id}"]`);
-    return link ? [s.id, link] : [s.id, null];
-  })
-);
-if ("IntersectionObserver" in window && spySections.length) {
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        const link = spyLinks.get(e.target.id);
-        if (link) link.classList.toggle("is-active", e.isIntersecting);
+/* ---------------------------------------------------------------- pointer tilt on the product shot */
+if (motion && fine && shotImg) {
+  const turnY = gsap.quickTo(shotImg, "rotationY", { duration: SWAP.duration, ease: "power2.out" });
+  const turnX = gsap.quickTo(shotImg, "rotationX", { duration: SWAP.duration, ease: "power2.out" });
+  const stage = shotImg.closest(".shot");
+  stage?.addEventListener("pointermove", (event) => {
+    const r = stage.getBoundingClientRect();
+    const x = (event.clientX - r.left) / r.width - 0.5;
+    const y = (event.clientY - r.top) / r.height - 0.5;
+    turnY(x * -8);
+    turnX(y * 6);
+  });
+  stage?.addEventListener("pointerleave", () => {
+    turnY(0);
+    turnX(0);
+  });
+}
+
+/* ---------------------------------------------------------------- scroll rises */
+if (motion) {
+  const els = [...document.querySelectorAll(
+    ".kicker, .sec h2, .subh, .lead, .card, .fact, .wire, .receipt, .faq details, .send h2, .send__lede, .os, .send__note, .giant"
+  )];
+  els.forEach((el) => gsap.set(el, { opacity: 0, y: 28 }));
+  const seen = new WeakSet();
+  const io = new IntersectionObserver((entries) => {
+    const hit = entries.filter((e) => e.isIntersecting).map((e) => e.target).filter((el) => !seen.has(el));
+    hit.forEach((el) => { seen.add(el); io.unobserve(el); });
+    hit.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    hit.forEach((el, i) => {
+      gsap.to(el, {
+        opacity: 1,
+        y: 0,
+        ...IN,
+        delay: i * 0.06,
+        clearProps: "transform",
+        onComplete: () => { el.style.opacity = ""; },
+      });
+      const num = el.querySelector?.(".fact__v");
+      if (num) {
+        const to = Number(num.dataset.to);
+        const state = { n: 0 };
+        gsap.to(state, {
+          n: to,
+          ...IN,
+          delay: i * 0.06,
+          onUpdate: () => { num.textContent = Math.round(state.n).toLocaleString("en-US"); },
+        });
       }
-    },
-    { rootMargin: "-45% 0px -45% 0px" }
-  );
-  spySections.forEach((s) => io.observe(s.el));
+      const fill = el.querySelector?.(".wire__fill");
+      if (fill) {
+        gsap.from(fill, { scaleX: 0, transformOrigin: "left center", ...IN, delay: i * 0.06 });
+      }
+    });
+  }, { threshold: 0.15 });
+  els.forEach((el) => io.observe(el));
+
+  const cards = [...document.querySelectorAll(".card")];
+  if (cards.length) {
+    let hot = 0;
+    const mark = () => {
+      cards.forEach((card, i) => card.classList.toggle("is-hot", i === hot));
+      hot = (hot + 1) % cards.length;
+    };
+    mark();
+    window.setInterval(mark, 2600);
+  }
 }
 
-/* ---------------------------------------------- FAQ: one open at a time */
-const faqItems = [...document.querySelectorAll(".faq__item")];
-faqItems.forEach((item) => {
-  item.addEventListener("toggle", () => {
-    if (item.open) faqItems.forEach((other) => { if (other !== item) other.open = false; });
+/* ---------------------------------------------------------------- copy */
+const cmd = document.querySelector(".cmd");
+if (cmd) {
+  const label = cmd.querySelector(".cmd__copy");
+  let timer = 0;
+  cmd.addEventListener("click", async () => {
+    const text = cmd.getAttribute("data-copy") || "";
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (!label) return;
+    label.textContent = ok ? "Copied" : "Select it";
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => { label.textContent = "Copy"; }, reduced ? 0 : 1400);
+  });
+}
+
+/* ---------------------------------------------------------------- steps */
+const tabs = [...document.querySelectorAll(".step")];
+const frames = [...document.querySelectorAll(".stage__frame img")];
+const cap = document.querySelector(".stage__cap");
+const panel = document.getElementById("how-panel");
+const CAPS = [
+  "Listening. The empty list is the feature working.",
+  "330 MiB queued. One click sends it.",
+  "Arrived. Every file has a BLAKE3 hash.",
+];
+function showFrame(index) {
+  frames.forEach((img, j) => {
+    const on = j === index;
+    img.classList.toggle("is-on", on);
+    img.toggleAttribute("aria-hidden", !on);
+    if (!motion) return;
+    if (on) {
+      gsap.fromTo(img,
+        { opacity: 0, y: 8, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.8)", overwrite: true });
+    } else {
+      gsap.to(img, { opacity: 0, y: 8, scale: 0.96, duration: 0.3, ease: "power3.inOut", overwrite: true });
+    }
+  });
+}
+function selectStep(index) {
+  const i = (index + tabs.length) % tabs.length;
+  tabs.forEach((tab, j) => {
+    const on = j === i;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.tabIndex = on ? 0 : -1;
+  });
+  showFrame(i);
+  if (cap && CAPS[i]) cap.textContent = CAPS[i];
+  if (panel && tabs[i]) panel.setAttribute("aria-labelledby", tabs[i].id);
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => selectStep(i));
+  tab.addEventListener("keydown", (event) => {
+    const next = event.key === "ArrowDown" || event.key === "ArrowRight";
+    const prev = event.key === "ArrowUp" || event.key === "ArrowLeft";
+    if (!next && !prev) return;
+    event.preventDefault();
+    const n = prev ? (i - 1 + tabs.length) % tabs.length : (i + 1) % tabs.length;
+    selectStep(n);
+    tabs[n].focus();
   });
 });
 
-/* ----------------------------------------------------- magnetic buttons */
-if (FINE && !REDUCED && !AUTOMATED) {
-  document.querySelectorAll("[data-magnet]").forEach((btn) => {
-    btn.addEventListener("pointermove", (e) => {
-      const r = btn.getBoundingClientRect();
-      const dx = (e.clientX - r.left - r.width / 2) / (r.width / 2);
-      const dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
-      btn.style.transform = `translate(${(dx * 6).toFixed(1)}px, ${(dy * 5).toFixed(1)}px)`;
-    });
-    btn.addEventListener("pointerleave", () => { btn.style.transform = ""; });
-  });
+/* ---------------------------------------------------------------- this computer */
+const ua = navigator.userAgent || "";
+if (!/Android|iPhone|iPad|Mobile/i.test(ua)) {
+  const os = /Windows/i.test(ua) ? "windows" : /Mac OS X|Macintosh/i.test(ua) ? "macos" : /Linux|X11/i.test(ua) ? "linux" : "";
+  const tile = os && document.querySelector(`.os a[data-os="${os}"]`);
+  const meta = tile && tile.querySelector(".os__meta");
+  if (tile && meta && !/this one/.test(meta.textContent)) {
+    tile.classList.add("is-you");
+    meta.textContent = `${meta.textContent} · this one`;
+  }
 }
