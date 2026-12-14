@@ -255,7 +255,8 @@ if (isServeOnly) {
         continue;
       }
       // internal
-      const [beforeHash, frag] = ref.split("#");
+      const [beforeHashRaw, frag] = ref.split("#");
+      const beforeHash = beforeHashRaw.split("?")[0]; // strip cache-bust query (?v=2)
       if (beforeHash) {
         const targetRel = beforeHash === "/" || beforeHash === ""
           ? "index.html"
