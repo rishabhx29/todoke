@@ -10,10 +10,10 @@ receipt for every transfer. No cloud, no accounts, no size limits.
 
 [![CI](https://github.com/rishabhx29/todoke/actions/workflows/ci.yml/badge.svg)](https://github.com/rishabhx29/todoke/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
-[![Website](https://img.shields.io/badge/website-todoke--beryl.vercel.app-ff5a2d.svg)](https://todoke-beryl.vercel.app)
+[![Website](https://img.shields.io/badge/website-todokeweb.vercel.app-ff5a2d.svg)](https://todokeweb.vercel.app)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#status)
 
-[Website](https://todoke-beryl.vercel.app) ·
+[Website](https://todokeweb.vercel.app) ·
 [Download](https://github.com/rishabhx29/todoke/releases) ·
 [Bugs & roadmap](https://github.com/rishabhx29/todoke/issues)
 
@@ -131,7 +131,7 @@ as JSON:
 | Transfer engine (`todoke-core`) | v1 complete — 72 tests green on Windows and Linux, cross-OS container-verified |
 | CLI (`todoke-cli`) | Done — `serve` / `send` / `devices` / `bench` |
 | Desktop GUI (Tauri 2 + Svelte 5) | Done — tray, autostart, persisted receive settings, manual peers |
-| Website | Live at [todoke-beryl.vercel.app](https://todoke-beryl.vercel.app) |
+| Website | Live at [todokeweb.vercel.app](https://todokeweb.vercel.app) |
 | Installers + auto-update | Release workflow ready (tag-triggered); signing pending |
 | Cross-network relay, web receiver, mobile | Roadmap (v1.x) |
 
