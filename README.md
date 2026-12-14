@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app-icon.png" alt="Todoke logo" width="96">
+<img src="app-icon.png" alt="Todoke logo — two squares, one step" width="128">
 
 # Todoke 届け
 
@@ -19,7 +19,7 @@ receipt for every transfer. No cloud, no accounts, no size limits.
 
 </div>
 
-![Todoke Send screen](website/img/gui-send.png)
+[![Todoke — Files that arrive.](website/img/og.png)](https://todokeweb.vercel.app)
 
 > Todoke (届け, "it arrives") is the rename of the project formerly prototyped
 > as Dasho. Send anything — files, folders, videos, a whole drive — and get
@@ -56,6 +56,20 @@ cargo run -p todoke-cli -- serve --target ./incoming
 # Terminal 2 — see who's around, then send
 cargo run -p todoke-cli -- devices
 cargo run -p todoke-cli -- send ~/video.mp4 --to studio-laptop
+```
+
+A transfer, start to finish:
+
+```console
+$ todoke devices
+NAME                   FINGERPRINT  ADDR
+studio-laptop          DF20…90A      192.168.1.42
+
+$ todoke send ~/video.mp4 --to studio-laptop
+✓ 1 file(s), 330 MiB verified end-to-end → studio-laptop
+
+# on the receiving side
+✓ received 1 file(s), 330 MiB — verified intact
 ```
 
 ### Desktop app (dev build)
@@ -99,6 +113,21 @@ All commands support `--json` where scripting matters, and exit codes are
 
 ## How it works
 
+```mermaid
+flowchart LR
+    subgraph Sender
+        A[Files & folders] --> B[fastcdc chunks<br/>+ BLAKE3]
+        B --> C[QUIC streams<br/>× receiver's Accept]
+    end
+    subgraph Receiver
+        C --> D[staging<br/>reconcile-from-disk]
+        D --> E[verify per chunk]
+        E --> F[finalize + receipt]
+    end
+    G[mDNS discovery] -.found.-> A
+    H[Ed25519 identity<br/>TOFU pinning] -.trust.-> C
+```
+
 1. **Parallel stream striping** — the sender uses as many QUIC streams as the
    receiver's `Accept` allows; one stream is how other tools crawl on Wi-Fi.
 2. **fastcdc + BLAKE3** — content-defined chunks are verified individually,
@@ -124,6 +153,23 @@ as JSON:
 | Many small files (2,000 × 2 KiB) | **2.8 s** — at the OS copy floor |
 | Resume after mid-flight kill | **100% of staged bytes skipped** on rerun |
 
+## The mark
+
+<div align="center">
+<img src="app-icon.png" alt="Two squares, one step" width="72"><br>
+<b>Two squares, one step.</b> A paper square, and the same square again in
+coral, down and to the right — the file left one place and landed in the next.
+</div>
+
+The same artwork ships in the app icon, the tray, the sidebar, the website
+nav, and the favicon. Regenerate it (and the whole icon set) with:
+
+```sh
+node tools/gen-logo.mjs                          # writes app-icon.png (1024 master)
+cd ui && npx tauri icon ../app-icon.png          # regenerates src-tauri/icons/*
+cd ../website && node tools/gen-icons.mjs        # favicon + apple-touch PNGs
+```
+
 ## Status
 
 | Track | State |
@@ -132,6 +178,7 @@ as JSON:
 | CLI (`todoke-cli`) | Done — `serve` / `send` / `devices` / `bench` |
 | Desktop GUI (Tauri 2 + Svelte 5) | Done — tray, autostart, persisted receive settings, manual peers |
 | Website | Live at [todokeweb.vercel.app](https://todokeweb.vercel.app) |
+| Brand | Two-square mark — one master (`tools/gen-logo.mjs`) for app, tray, sidebar, site, favicon |
 | Installers + auto-update | Release workflow ready (tag-triggered); signing pending |
 | Cross-network relay, web receiver, mobile | Roadmap (v1.x) |
 
@@ -175,3 +222,11 @@ and Windows for every push to `main` and every pull request.
 
 Repo conventions (issue tracker, triage labels, domain docs) live in
 [AGENTS.md](AGENTS.md) and `docs/agents/`.
+
+<div align="center">
+
+<img src="app-icon.png" alt="" width="48">
+
+**Files that arrive.** — Todoke 届け
+
+</div>

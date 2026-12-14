@@ -6,12 +6,11 @@ const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const icons = {
-  /** Brand mark — the receipt (master: tools/gen-logo.mjs). Fill-based, so
-      it sits outside the stroke-svg helper; paper follows currentColor, the
-      check stays brand coral on both themes. */
+  /** Brand mark — two squares, one step (master: tools/gen-logo.mjs). */
   logo: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path fill="currentColor" d="M7.2 3h9.6a1.6 1.6 0 0 1 1.6 1.6v12.9l-2.13 1.95-2.14-1.95-2.13 1.95-2.14-1.95-2.13 1.95-2.13-1.95V4.6A1.6 1.6 0 0 1 7.2 3Z"/>
-    <path stroke="#F76F53" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M8.6 11.6l2.6 2.6 4.9-5.1"/>
+    <rect width="24" height="24" rx="5.16" fill="#1C1C1E"/>
+    <rect x="5.91" y="5.91" width="8.81" height="8.81" rx="1.5" fill="#F5F5F7"/>
+    <rect x="9.28" y="9.28" width="8.81" height="8.81" rx="1.5" fill="#F76F53"/>
   </svg>`,
   /** Sidebar · Devices */
   laptop: svg(
