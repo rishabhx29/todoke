@@ -6,9 +6,10 @@
 import fs from "node:fs";
 import zlib from "node:zlib";
 
-const INK = [0x14, 0x14, 0x14];
-const CREAM = [0xf3, 0xf3, 0xf1];
-const CORAL = [0xf2, 0x6b, 0x4a];
+// Palette + geometry mirror tools/gen-logo.mjs (the app-icon master), scaled 1024 → 64.
+const INK = [0x2b, 0x2b, 0x28];
+const CREAM = [0xf2, 0xf0, 0xe3];
+const CORAL = [0xf7, 0x6f, 0x53];
 
 /* ---- SDF helpers (design grid: 64) ---- */
 const sdRoundRect = (px, py, cx, cy, hw, hh, r) => {
@@ -29,11 +30,11 @@ const triangle = (x, period) => {
 
 /* receipt paper: rounded top, torn zigzag bottom — inside test on the 64 grid */
 function inPaper(px, py) {
-  const left = 19.2, right = 44.8, top = 15, base = 49.3;
+  const left = 19.125, right = 44.875, top = 14.5, base = 46.375;
   if (px < left || px > right || py < top) return false;
-  const bottom = base + 3.9 * triangle(px - left, 12.8 / 3);
+  const bottom = base + 2.375 * triangle(px - left, 4.25);
   if (py > bottom) return false;
-  const r = 4.3;
+  const r = 1.625;
   if (py < top + r && (px < left + r || px > right - r)) {
     const cx = px < left + r ? left + r : right - r;
     if (Math.hypot(px - cx, py - (top + r)) > r) return false;
@@ -50,12 +51,12 @@ function render(size) {
     for (let x = 0; x < size; x++) {
       const px = (x + 0.5) / s, py = (y + 0.5) / s;
       let rgba = [0, 0, 0, 0];
-      if (sdRoundRect(px, py, 32, 32, 32, 32, 14) <= 0) {
+      if (sdRoundRect(px, py, 32, 32, 32, 32, 13.75) <= 0) {
         rgba = [...INK, 255];
         if (inPaper(px, py)) rgba = [...CREAM, 255];
         if (
-          sdCapsule(px, py, 24, 33, 30.5, 39.5, 2.7) <= 0 ||
-          sdCapsule(px, py, 30.5, 39.5, 42.5, 27, 2.7) <= 0
+          sdCapsule(px, py, 24.75, 31.75, 29.375, 36.125, 1.875) <= 0 ||
+          sdCapsule(px, py, 29.375, 36.125, 39.375, 26.25, 1.875) <= 0
         ) {
           rgba = [...CORAL, 255];
         }

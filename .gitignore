@@ -21,3 +21,5 @@ src-tauri/gen/
 Thumbs.db
 desktop.ini
 website/.shots/
+.vercel/
+website/.vercel/
