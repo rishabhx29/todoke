@@ -41,15 +41,18 @@ The checker exits non-zero on errors, so it can gate commits or CI later.
 - **Colors, type, spacing, motion** — design tokens at the top of `css/style.css` (`:root`): cool paper `--page`, ink `--ink`, one send-color field `--send` (the close band only), night footer `--night`. Display and text are Bricolage Grotesque; JetBrains Mono is only the install command and the receipt. Easing is `--out` (entrances and presses) and `--swap` (the 600ms step crossfade). New motion should read from those tokens and must respect `prefers-reduced-motion`.
 - **Meta/social** — `<head>` of `index.html` (title, description, OpenGraph/Twitter, canonical, JSON-LD). The social card image is `img/og.png` (1200x630; regenerate with `node tools/snap.mjs 1200,630 img/og.png --dsf 1`).
 
-### Launch day: download links
+### Download links
 
 The three OS tiles in the download band live in `index.html` (search `dl-grid`).
-They point at the GitHub releases page. The note under them says installers ship with v1.
+They point at the version-stable GitHub release assets:
 
-1. On launch, replace each tile's `href` with the real asset URL
-   (`https://github.com/rishabhx29/todoke/releases/latest/download/<file>`).
-2. Delete the `<span class="dl__note">` lines.
-3. Different org/repo? Search `index.html` for `rishabhx29/todoke` and swap the URLs.
+- Windows: `.../releases/latest/download/Todoke_x64-setup.exe`
+- macOS: `.../releases/latest/download/Todoke_universal.dmg`
+- Linux: `.../releases/latest/download/Todoke_amd64.AppImage`
+
+The release workflow uploads those fixed names next to the versioned bundles,
+so the links keep working after the next tag. Different org/repo? Search
+`index.html` for `rishabhx29/todoke` and swap the URLs.
 
 ## Verify before shipping
 

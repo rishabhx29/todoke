@@ -25,7 +25,7 @@ function loadManualPeers(): ManualPeer[] {
 }
 
 const defaultPrefs: Prefs = {
-  listenOnLaunch: false,
+  listenOnLaunch: true,
   closeToTray: true,
   notifyOnArrival: true,
   startAtLogin: false,

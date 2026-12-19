@@ -68,15 +68,18 @@ override with `TODOKE_DATA_DIR` for tests or portable use.
 ## Windows firewall (first run)
 
 mDNS announcement and inbound QUIC are blocked for unsigned binaries until
-you allow them. One-time, admin PowerShell:
+you allow them. The desktop installer tries to add a program rule for
+`Todoke.exe` on private networks. Current-user installs are not elevated, so
+Windows may still ask on first launch — allow Todoke on private networks.
+
+If discovery stays silent, one-time admin PowerShell:
 
 ```powershell
-netsh advfirewall firewall add rule name="Todoke" dir=in action=allow protocol=UDP localport=5353
-netsh advfirewall firewall add rule name="Todoke QUIC" dir=in action=allow protocol=TCP localport=49152-65535
+netsh advfirewall firewall add rule name="Todoke mDNS" dir=in action=allow protocol=UDP localport=5353
+netsh advfirewall firewall add rule name="Todoke QUIC" dir=in action=allow protocol=UDP
 ```
 
-(The future installer pre-adds these.) SmartScreen reputation is a separate,
-time-based thing — signed releases fix it.
+SmartScreen reputation is a separate, time-based thing — signed releases fix it.
 
 ## Benchmarks
 

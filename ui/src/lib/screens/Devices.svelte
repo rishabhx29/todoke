@@ -153,7 +153,8 @@
         command-line tool) on a second device on this network.
       </li>
       <li>
-        Keep receive mode on there — it appears here within a few seconds.
+        Leave Todoke open there — it starts receiving on launch and appears
+        here within a few seconds.
       </li>
     </ol>
     <button type="button" class="btn btn-ghost" aria-expanded={showHelp} onclick={() => (showHelp = !showHelp)}>

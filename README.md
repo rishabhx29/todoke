@@ -11,10 +11,14 @@ receipt for every transfer. No cloud, no accounts, no size limits.
 [![CI](https://github.com/rishabhx29/todoke/actions/workflows/ci.yml/badge.svg)](https://github.com/rishabhx29/todoke/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Website](https://img.shields.io/badge/website-todokeweb.vercel.app-ff5a2d.svg)](https://todokeweb.vercel.app)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#status)
+[![Release](https://img.shields.io/github/v/release/rishabhx29/todoke?color=ff5a2d)](https://github.com/rishabhx29/todoke/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#install)
 
+**[Download for Windows](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_x64-setup.exe)** ·
+**[macOS](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_universal.dmg)** ·
+**[Linux](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_amd64.AppImage)** ·
 [Website](https://todokeweb.vercel.app) ·
-[Download](https://github.com/rishabhx29/todoke/releases) ·
+[All releases](https://github.com/rishabhx29/todoke/releases) ·
 [Bugs & roadmap](https://github.com/rishabhx29/todoke/issues)
 
 </div>
@@ -42,6 +46,28 @@ receipt for every transfer. No cloud, no accounts, no size limits.
   IP, fingerprint, and certificate for every future transfer.
 - **Desktop app that stays out of the way** — system tray, start-at-login,
   arrival notifications, and persisted receive settings.
+
+## Install
+
+Download the installer for this computer, then open Todoke on both machines.
+There is no account and no pairing ceremony.
+
+| Platform | Download |
+|---|---|
+| Windows 10/11 x64 | [`Todoke_x64-setup.exe`](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_x64-setup.exe) |
+| macOS (Apple silicon and Intel) | [`Todoke_universal.dmg`](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_universal.dmg) |
+| Linux AppImage | [`Todoke_amd64.AppImage`](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_amd64.AppImage) |
+| Debian / Ubuntu | [`Todoke_amd64.deb`](https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_amd64.deb) |
+
+1. **Windows:** run `Todoke_x64-setup.exe`. It installs for the current user, so Windows does not ask for an administrator. The installer is not code-signed yet. If SmartScreen asks, choose **More info**, then **Run anyway**. If Windows Firewall asks, allow Todoke on private networks.
+2. **macOS:** open the `.dmg` and drag Todoke into Applications. The build is not notarized yet. First launch: right-click Todoke, choose **Open**, then **Open** again. Allow Local Network if macOS asks.
+3. **Linux:** `chmod +x Todoke_amd64.AppImage && ./Todoke_amd64.AppImage`, or `sudo apt install ./Todoke_amd64.deb`.
+4. Todoke starts receiving as soon as it opens. Install it on a second device on the same Wi-Fi, wait until that device appears, then send.
+5. If the list stays empty, use **Add by address** with the listen address, fingerprint, and certificate from the other machine.
+
+**Checksums:** each release carries `SHA256SUMS.txt` and `Todoke_x64-setup.exe.sha256`. On Windows, verify with `Get-FileHash Todoke_x64-setup.exe -Algorithm SHA256`.
+
+**Uninstall:** Windows Settings → Apps → Todoke. macOS: drag Todoke out of Applications. Linux: delete the AppImage, or `sudo apt remove todoke`. Identity and settings live in the OS app-data dir (`%APPDATA%\todoke` on Windows).
 
 ## Quick start
 
@@ -87,11 +113,10 @@ npm run tauri -- build
 ```
 
 > [!NOTE]
-> Installers ship with the first tagged release — pushing a `v*` tag runs the
-> [release workflow](.github/workflows/release.yml) and attaches bundles for
-> Windows, macOS (universal), and Linux to a draft GitHub release. Until then,
-> build from source as above. Binaries are unsigned for now; signing is a
-> pending owner decision.
+> Most people should use the [installers](#install) above. This section is for
+> working on the app itself. Pushing a `v*` tag runs the
+> [release workflow](.github/workflows/release.yml) and publishes Windows,
+> macOS (universal), and Linux bundles. Binaries are unsigned for now.
 
 ## CLI usage
 
@@ -179,7 +204,7 @@ cd ../website && node tools/gen-icons.mjs        # favicon + apple-touch PNGs
 | Desktop GUI (Tauri 2 + Svelte 5) | Done — tray, autostart, persisted receive settings, manual peers |
 | Website | Live at [todokeweb.vercel.app](https://todokeweb.vercel.app) |
 | Brand | Two-square mark — one master (`tools/gen-logo.mjs`) for app, tray, sidebar, site, favicon |
-| Installers + auto-update | Release workflow ready (tag-triggered); signing pending |
+| Installers + auto-update | v0.1.0 installers on [GitHub Releases](https://github.com/rishabhx29/todoke/releases); signing pending |
 | Cross-network relay, web receiver, mobile | Roadmap (v1.x) |
 
 ## Project layout
