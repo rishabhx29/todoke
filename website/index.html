@@ -36,6 +36,8 @@
     "isAccessibleForFree": true,
     "license": "MIT OR Apache-2.0",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "softwareVersion": "0.1.0",
+    "downloadUrl": "https://github.com/rishabhx29/todoke/releases/latest",
     "author": { "@type": "Organization", "name": "Todoke", "url": "https://github.com/rishabhx29" }
   }
   </script>
@@ -268,6 +270,14 @@
         <h2 id="faq-h">Before you install it.</h2>
         <div class="faq">
           <details>
+            <summary>How do I install it?</summary>
+            <p>Download the installer for this computer and open it. Windows runs <code>Todoke_x64-setup.exe</code> for the current user, so it does not ask for an administrator. macOS uses the universal <code>.dmg</code>. Linux uses the AppImage or the <code>.deb</code>. Todoke starts receiving as soon as it opens. Install it on a second device on the same Wi-Fi, wait until that device appears, then send. No account.</p>
+          </details>
+          <details>
+            <summary>Windows or macOS shows a warning. Is that expected?</summary>
+            <p>Yes. The builds are not code-signed yet. On Windows, SmartScreen asks you to confirm: choose More info, then Run anyway. On macOS, right-click Todoke, choose Open, then Open again. Each release ships SHA-256 checksums.</p>
+          </details>
+          <details>
             <summary>Is it actually secure?</summary>
             <p>Every connection is encrypted and pinned to the receiver’s device key — an impostor can’t impersonate your laptop, on your network or any other. Every chunk is hash-verified before it touches your disk, and the final receipt lists the BLAKE3 hash of every file. The engine is open source; the receipt is your proof.</p>
           </details>
@@ -298,25 +308,33 @@
     <section class="send" id="download" aria-labelledby="download-h">
       <div class="wrap">
         <h2 id="download-h">Send it.</h2>
-        <p class="send__lede">Free and open source, for Windows, macOS, and Linux.</p>
+        <p class="send__lede">Version 0.1.0 is out. Free and open source, for Windows, macOS, and Linux.</p>
         <div class="os" id="dl-grid">
-          <a href="https://github.com/rishabhx29/todoke/releases" rel="noopener" data-os="windows">
+          <a href="https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_x64-setup.exe" rel="noopener" data-os="windows">
             <span class="os__name">Windows</span>
             <span class="os__meta">Installer · x64</span>
           </a>
-          <a href="https://github.com/rishabhx29/todoke/releases" rel="noopener" data-os="macos">
+          <a href="https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_universal.dmg" rel="noopener" data-os="macos">
             <span class="os__name">macOS</span>
             <span class="os__meta">Apple silicon and Intel</span>
           </a>
-          <a href="https://github.com/rishabhx29/todoke/releases" rel="noopener" data-os="linux">
+          <a href="https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_amd64.AppImage" rel="noopener" data-os="linux">
             <span class="os__name">Linux</span>
-            <span class="os__meta">AppImage and .deb</span>
+            <span class="os__meta">AppImage · x64</span>
           </a>
         </div>
+        <ol class="send__steps">
+          <li>Download the installer for this computer and open it.</li>
+          <li>Windows: if SmartScreen asks, choose More info, then Run anyway. The setup installs for you only, with no administrator prompt.</li>
+          <li>macOS: drag Todoke into Applications. First launch is right-click, Open, then Open again.</li>
+          <li>Linux: mark the AppImage executable and run it, or install the <a href="https://github.com/rishabhx29/todoke/releases/latest/download/Todoke_amd64.deb" rel="noopener">.deb</a>.</li>
+          <li>Open Todoke on a second device on the same Wi-Fi. It starts receiving on launch. Send when the other machine appears.</li>
+        </ol>
         <p class="send__actions">
+          <a class="btn btn--ghost" href="https://github.com/rishabhx29/todoke/releases" rel="noopener">Releases and checksums</a>
           <a class="btn btn--ghost" href="https://github.com/rishabhx29/todoke" rel="noopener">Star on GitHub</a>
         </p>
-        <p class="send__note">Installers ship with v1. The engine and the CLI are in the repo today.</p>
+        <p class="send__note">Not code-signed yet. Each release carries SHA-256 checksums. If discovery stays empty, add the other device by address.</p>
       </div>
     </section>
   </main>
@@ -336,7 +354,7 @@
         <a href="mailto:hello@todoke.tech">hello@todoke.tech</a>
       </nav>
     </div>
-    <p class="foot__fine">© <span id="year">2026</span> Todoke · Windows, macOS, Linux · no cloud, no telemetry</p>
+    <p class="foot__fine">© <span id="year">2026</span> Todoke v0.1.0 · Windows, macOS, Linux · no cloud, no telemetry</p>
     <p class="giant" aria-hidden="true">todoke</p>
   </footer>
 

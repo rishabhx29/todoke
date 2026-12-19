@@ -21,6 +21,7 @@ pub struct Prefs {
     /// Override for the receive landing folder. `None` = Documents/Todoke.
     pub receive_target: Option<String>,
     /// Start advertising + accepting as soon as the app launches.
+    /// Default on so a fresh install is reachable without a settings hunt.
     pub listen_on_launch: bool,
     /// Close button hides the window; Quit in the tray exits.
     pub close_to_tray: bool,
@@ -37,7 +38,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             receive_target: None,
-            listen_on_launch: false,
+            listen_on_launch: true,
             close_to_tray: true,
             notify_on_arrival: true,
             start_at_login: false,
@@ -176,7 +177,7 @@ mod tests {
         assert_eq!(p, Prefs::default());
         assert!(p.close_to_tray);
         assert!(p.notify_on_arrival);
-        assert!(!p.listen_on_launch);
+        assert!(p.listen_on_launch);
         assert!(!p.start_at_login);
         assert!(p.receive_target.is_none());
         let _ = fs::remove_dir_all(&dir);
@@ -186,7 +187,7 @@ mod tests {
     fn save_then_load_roundtrips() {
         let dir = tmp("roundtrip");
         let p = Prefs {
-            listen_on_launch: true,
+            listen_on_launch: false,
             close_to_tray: false,
             notify_on_arrival: false,
             start_at_login: true,
@@ -232,7 +233,7 @@ mod tests {
         assert!(p.start_at_login);
         assert!(p.close_to_tray);
         assert!(p.notify_on_arrival);
-        assert!(!p.listen_on_launch);
+        assert!(p.listen_on_launch);
     }
 
     #[test]

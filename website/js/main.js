@@ -170,7 +170,7 @@ if (motion && fine && shotImg) {
 /* ---------------------------------------------------------------- scroll rises */
 if (motion) {
   const els = [...document.querySelectorAll(
-    ".kicker, .sec h2, .subh, .lead, .card, .fact, .wire, .receipt, .faq details, .send h2, .send__lede, .os, .send__note, .giant"
+    ".kicker, .sec h2, .subh, .lead, .card, .fact, .wire, .receipt, .faq details, .send h2, .send__lede, .os, .send__steps, .send__note, .giant"
   )];
   els.forEach((el) => gsap.set(el, { opacity: 0, y: 28 }));
   const seen = new WeakSet();

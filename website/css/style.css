@@ -708,7 +708,24 @@ h2 {
   letter-spacing: -0.03em;
 }
 .os__meta { font-size: 13px; font-weight: 600; color: #e4e4e4; }
-.send__actions { margin: 18px 0 0; }
+.send__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+.send__steps {
+  margin: 28px auto 0;
+  max-width: 38rem;
+  padding: 0 0 0 1.2rem;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.send__steps li { margin: 0 0 8px; }
+.send__steps a { color: inherit; }
 .send__note {
   margin: 18px auto 0;
   max-width: 36rem;
@@ -819,7 +836,7 @@ h2 {
   .pill--stat { height: 52px; }
   .hero { padding-top: 152px; }
   :root { --scroll-pad: 148px; }
-  #carry, #how, #measured, #questions, #download, #receipt-h { scroll-margin-top: 148px; }
+  #carry, #how, #measured, #questions, #download, #receipt-h { scroll-margin-top: 188px; }
   .foot__links { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
