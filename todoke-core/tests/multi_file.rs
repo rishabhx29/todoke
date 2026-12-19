@@ -507,9 +507,14 @@ async fn corrupted_chunk_error_identifies_the_file() {
         }
     }
     let _ = sent_first;
+    // Sentinel: a frame the receiver rejects (file index past the manifest).
+    // The receiver processes a stream in order, so by the time it errors here
+    // the tampered chunk was fully processed — no drain-sleep race, and no
+    // connection close that can surface as ConnectionLost on Windows.
+    write_data_frame(&mut data_tx, u32::MAX, 0, b"sentinel")
+        .await
+        .unwrap();
     drop(data_tx);
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    transport::Transport::close(&conn, 12, b"done");
 
     let result = tokio::time::timeout(Duration::from_secs(30), receiver)
         .await
