@@ -299,3 +299,80 @@ if (!/Android|iPhone|iPad|Mobile/i.test(ua)) {
     meta.textContent = `${meta.textContent} · this one`;
   }
 }
+
+/* ---------------------------------------------------------------- GitHub stars + downloads */
+const REPO = "rishabhx29/todoke";
+const STATS_KEY = "todoke.repo-stats";
+const STATS_TTL_MS = 10 * 60 * 1000;
+const INSTALLER = /\.(exe|dmg|AppImage|deb)$/i;
+
+function formatCount(n) {
+  return Number(n).toLocaleString("en-US");
+}
+
+function installerDownloads(releases) {
+  let total = 0;
+  for (const release of releases) {
+    for (const asset of release.assets || []) {
+      if (INSTALLER.test(asset.name || "")) total += Number(asset.download_count) || 0;
+    }
+  }
+  return total;
+}
+
+function paintStats({ stars, downloads }) {
+  const starLabel = stars === 1 ? "star" : "stars";
+  document.querySelectorAll('[data-stat="stars"]').forEach((el) => {
+    el.textContent = formatCount(stars);
+    el.hidden = false;
+  });
+  document.querySelectorAll('[data-stat-label="stars"]').forEach((el) => {
+    el.textContent = starLabel;
+  });
+  document.querySelectorAll('[data-stat="downloads"]').forEach((el) => {
+    el.textContent = formatCount(downloads);
+  });
+  const github = document.querySelector('.pill-links a[href="https://github.com/rishabhx29/todoke"]');
+  if (github) github.setAttribute("aria-label", `Todoke on GitHub, ${formatCount(stars)} ${starLabel}`);
+  const band = document.getElementById("repo-stats");
+  if (band) band.hidden = false;
+}
+
+function readCachedStats() {
+  try {
+    const raw = sessionStorage.getItem(STATS_KEY);
+    if (!raw) return null;
+    const cached = JSON.parse(raw);
+    if (!cached || Date.now() - cached.at > STATS_TTL_MS) return null;
+    if (!Number.isFinite(cached.stars) || !Number.isFinite(cached.downloads)) return null;
+    return cached;
+  } catch {
+    return null;
+  }
+}
+
+async function loadRepoStats() {
+  const cached = readCachedStats();
+  if (cached) {
+    paintStats(cached);
+    return;
+  }
+  const headers = { Accept: "application/vnd.github+json" };
+  const [repoRes, releasesRes] = await Promise.all([
+    fetch(`https://api.github.com/repos/${REPO}`, { headers }),
+    fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, { headers }),
+  ]);
+  if (!repoRes.ok || !releasesRes.ok) return;
+  const repo = await repoRes.json();
+  const releases = await releasesRes.json();
+  if (!Array.isArray(releases)) return;
+  const stats = {
+    stars: Number(repo.stargazers_count) || 0,
+    downloads: installerDownloads(releases),
+    at: Date.now(),
+  };
+  try { sessionStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch { /* private mode */ }
+  paintStats(stats);
+}
+
+loadRepoStats().catch(() => { /* keep the band hidden if GitHub is unreachable */ });
