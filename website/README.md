@@ -54,6 +54,9 @@ The release workflow uploads those fixed names next to the versioned bundles,
 so the links keep working after the next tag. Different org/repo? Search
 `index.html` for `rishabhx29/todoke` and swap the URLs.
 
+The download band also shows live GitHub stars and total installer downloads
+(`js/main.js`, `loadRepoStats`). Checksums are left out of the download total.
+
 ## Verify before shipping
 
 ```sh

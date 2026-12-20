@@ -168,6 +168,12 @@ html.is-scrolled .pill {
   letter-spacing: -0.01em;
 }
 .pill-links a:hover { background: rgba(17, 17, 17, 0.06); }
+.pill-stars {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
 .get {
   display: inline-flex;
   align-items: center;
@@ -678,6 +684,33 @@ h2 {
   line-height: 1.25;
   text-wrap: balance;
 }
+.send__stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px auto 0;
+}
+.send__stats[hidden] { display: none; }
+.send__stats a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.1);
+  color: inherit;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.send__stats a:hover { background: rgba(17, 17, 17, 0.16); }
+.send__stats strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.send__stats span { font-size: 14px; font-weight: 700; }
 .os {
   display: flex;
   flex-wrap: wrap;
